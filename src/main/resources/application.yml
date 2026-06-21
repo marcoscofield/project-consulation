@@ -3,24 +3,16 @@ server:
   servlet:
     context-path: /consulation-management
 spring:
+  config:
+    import: optional:file:.env[.properties]
   application:
     name: consulation-management
   profiles:
     active: dev
   datasource:
-#    url: jdbc:postgresql://10.201.0.82:15432/yizhi?useSSL=false&characterEncoding=utf8&connectTimeout=5000
-#    username: postgres
-#    password: flexflow123456
-#    driver-class-name: org.postgresql.Driver
-#    type: com.alibaba.druid.pool.DruidDataSource
-#    url: jdbc:mysql://10.201.0.117:3306/consulation?useSSL=false&characterEncoding=utf8&connectTimeout=5000
-#    username: root
-#    password: Mysql^uHHsWrf7mK
-#    driver-class-name: com.mysql.cj.jdbc.Driver
-#    type: com.alibaba.druid.pool.DruidDataSource
-    url: jdbc:mysql://8.134.38.254:13306/consulation?useSSL=false&characterEncoding=utf8&connectTimeout=5000&timezone=Asia/Shanghai
-    username: giagon
-    password: GiagonPassw0rd!
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/consulation?useSSL=false&characterEncoding=utf8&connectTimeout=5000&timezone=Asia/Shanghai}
+    username: ${SPRING_DATASOURCE_USERNAME:}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
     type: com.alibaba.druid.pool.DruidDataSource
     druid:
@@ -30,8 +22,8 @@ spring:
       stat-view-servlet:
         enabled: true
         url-pattern: /druid/*
-        login-username: admin
-        login-password: admin
+        login-username: ${DRUID_STAT_LOGIN_USERNAME:admin}
+        login-password: ${DRUID_STAT_LOGIN_PASSWORD:}
 mybatis-plus:
   base-package: com.project.consulation.mapper
   type-aliases-package: com.project.consulation.domain.vo
@@ -43,49 +35,49 @@ mybatis-plus:
 
 # 获取公司名称列表的接口
 verify-company:
-  url: https://qso.market.alicloudapi.com/speedso
-  appcode: 176be47dfc8b4c43a223cfbe85d67028
+  url: ${VERIFY_COMPANY_URL:https://qso.market.alicloudapi.com/speedso}
+  appcode: ${VERIFY_COMPANY_APPCODE:}
 
 # 微信公众平台
 wechat:
-  appId: wx03d066214c2b62fe
-  secret: 51b60ea346c8f0413dbdf417435e3451
+  appId: ${WECHAT_APP_ID:}
+  secret: ${WECHAT_SECRET:}
 
 # 系统对于的token生成
 jwt:
-  secret: 1234567890abcdef1234567890abcdef
-  expire: 3600000
-  issuer: consul
+  secret: ${JWT_SECRET:}
+  expire: ${JWT_EXPIRE:3600000}
+  issuer: ${JWT_ISSUER:consul}
 
 
 #发送邮件的email配置
 email:
-  smtp-server: smtp.sina.net
-  smtp-port: 465
-  smtp-username: trans1@giagon.com
-  smtp-password: 302305c9b72536d2
+  smtp-server: ${EMAIL_SMTP_SERVER:}
+  smtp-port: ${EMAIL_SMTP_PORT:465}
+  smtp-username: ${EMAIL_SMTP_USERNAME:}
+  smtp-password: ${EMAIL_SMTP_PASSWORD:}
 
 # coze智能体
 coze:
-  base-url: api.coze.cn
-  client-id: 1102245085963
-  private-key-file-path: private_key-inner.pem
-  public-key-id: UNb7HJXsT4g1LbHfh2cFv2nrkNsLdI1QcqVNIGZn-zg
+  base-url: ${COZE_BASE_URL:api.coze.cn}
+  client-id: ${COZE_CLIENT_ID:}
+  private-key-file-path: ${COZE_PRIVATE_KEY_FILE_PATH:private_key-inner.pem}
+  public-key-id: ${COZE_PUBLIC_KEY_ID:}
 
 #国外版coze
 oversea-coze:
-  base-url: api.coze.com
-  client-id: 1173793684208
-  private-key-file-path: private_key-oversea.pem
-  public-key-id: DP0bs26KK4VFXzALJw5FcotuuWa2b3fuAt6Ij2QfZOg
+  base-url: ${OVERSEA_COZE_BASE_URL:api.coze.com}
+  client-id: ${OVERSEA_COZE_CLIENT_ID:}
+  private-key-file-path: ${OVERSEA_COZE_PRIVATE_KEY_FILE_PATH:private_key-oversea.pem}
+  public-key-id: ${OVERSEA_COZE_PUBLIC_KEY_ID:}
 
 # 阿里云短信发送服务
 aliyun:
-  alibaba-cloud-aceess-key-id: LTAI5tQjSSVud3Ro7etMutFf
-  alibaba-cloud-access-key-secret: 8Zc0XTafpOxSjDPRwyUHcjHFJOGhYs
+  alibaba-cloud-aceess-key-id: ${ALIYUN_ACCESS_KEY_ID:}
+  alibaba-cloud-access-key-secret: ${ALIYUN_ACCESS_KEY_SECRET:}
 sms:
-  sign-name: 上海佳功科贸
-  template-code: SMS_325145240
+  sign-name: ${SMS_SIGN_NAME:}
+  template-code: ${SMS_TEMPLATE_CODE:}
 
 
 logging:
@@ -109,12 +101,12 @@ logging:
     console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
 
 login:
-  backend: true
+  backend: ${LOGIN_BACKEND:false}
 
 
 openai:
-  api-key: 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
+  api-key: ${OPENAI_API_KEY:}
 
 proxy:
-  host: 127.0.0.1
-  port: 7897
+  host: ${PROXY_HOST:127.0.0.1}
+  port: ${PROXY_PORT:7897}
