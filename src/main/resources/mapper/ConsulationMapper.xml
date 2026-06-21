@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.project.consulation.mapper.ConsulationMapper">
+
+
+    <select id="getConsulCompanyCount" resultType="java.lang.Integer">
+        select count(distinct company_name) from consulation where dr =0
+    </select>
+
+    <select id="getConsulCompanyList" resultType="com.project.consulation.domain.vo.CompanyVo">
+        select  company_name as companyName, count(1) as converNum from consulation where dr =0 group by company_name limit #{pageNo},#{pageSize}
+    </select>
+
+
+    <select id="getConsulCountByCompany" resultType="java.lang.Integer">
+        select count(1) from consulation where dr =0 and company_name = #{companyName}
+        <if test="keyword != null and keyword != ''">
+            and (consul_no like concat('%',#{keyword},'%') or user_name like concat('%',#{keyword},'%')  or consul_type like concat('%',#{keyword},'%'))
+        </if>
+    </select>
+
+
+    <select id="getConsulByCompany" resultType="com.project.consulation.domain.entity.Consulation">
+        select * from consulation where company_name = #{companyName}
+        <if test="keyword != null and keyword != ''">
+            and (consul_no like concat('%',#{keyword},'%') or user_name like concat('%',#{keyword},'%')  or consul_type like concat('%',#{keyword},'%'))
+        </if>
+        and dr =0 limit #{pageNo},#{pageSize}
+
+    </select>
+</mapper>

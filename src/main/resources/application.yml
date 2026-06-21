@@ -1,0 +1,120 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /consulation-management
+spring:
+  application:
+    name: consulation-management
+  profiles:
+    active: dev
+  datasource:
+#    url: jdbc:postgresql://10.201.0.82:15432/yizhi?useSSL=false&characterEncoding=utf8&connectTimeout=5000
+#    username: postgres
+#    password: flexflow123456
+#    driver-class-name: org.postgresql.Driver
+#    type: com.alibaba.druid.pool.DruidDataSource
+#    url: jdbc:mysql://10.201.0.117:3306/consulation?useSSL=false&characterEncoding=utf8&connectTimeout=5000
+#    username: root
+#    password: Mysql^uHHsWrf7mK
+#    driver-class-name: com.mysql.cj.jdbc.Driver
+#    type: com.alibaba.druid.pool.DruidDataSource
+    url: jdbc:mysql://8.134.38.254:13306/consulation?useSSL=false&characterEncoding=utf8&connectTimeout=5000&timezone=Asia/Shanghai
+    username: giagon
+    password: GiagonPassw0rd!
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    type: com.alibaba.druid.pool.DruidDataSource
+    druid:
+      initial-size: 5
+      min-idle: 5
+      max-active: 20
+      stat-view-servlet:
+        enabled: true
+        url-pattern: /druid/*
+        login-username: admin
+        login-password: admin
+mybatis-plus:
+  base-package: com.project.consulation.mapper
+  type-aliases-package: com.project.consulation.domain.vo
+  mapper-locations: classpath:mapper/*.xml
+    #用于mybatis在控制台打印sql日志
+#  configuration:
+#    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+
+# 获取公司名称列表的接口
+verify-company:
+  url: https://qso.market.alicloudapi.com/speedso
+  appcode: 176be47dfc8b4c43a223cfbe85d67028
+
+# 微信公众平台
+wechat:
+  appId: wx03d066214c2b62fe
+  secret: 51b60ea346c8f0413dbdf417435e3451
+
+# 系统对于的token生成
+jwt:
+  secret: 1234567890abcdef1234567890abcdef
+  expire: 3600000
+  issuer: consul
+
+
+#发送邮件的email配置
+email:
+  smtp-server: smtp.sina.net
+  smtp-port: 465
+  smtp-username: trans1@giagon.com
+  smtp-password: 302305c9b72536d2
+
+# coze智能体
+coze:
+  base-url: api.coze.cn
+  client-id: 1102245085963
+  private-key-file-path: private_key-inner.pem
+  public-key-id: UNb7HJXsT4g1LbHfh2cFv2nrkNsLdI1QcqVNIGZn-zg
+
+#国外版coze
+oversea-coze:
+  base-url: api.coze.com
+  client-id: 1173793684208
+  private-key-file-path: private_key-oversea.pem
+  public-key-id: DP0bs26KK4VFXzALJw5FcotuuWa2b3fuAt6Ij2QfZOg
+
+# 阿里云短信发送服务
+aliyun:
+  alibaba-cloud-aceess-key-id: LTAI5tQjSSVud3Ro7etMutFf
+  alibaba-cloud-access-key-secret: 8Zc0XTafpOxSjDPRwyUHcjHFJOGhYs
+sms:
+  sign-name: 上海佳功科贸
+  template-code: SMS_325145240
+
+
+logging:
+  level:
+    # 👇 你的业务包 —— 保留 INFO 或 DEBUG
+    com.project.consulation: INFO
+
+    # 👇 关闭 Spring Web、Tomcat、事务、MyBatis 底层 DEBUG 日志
+    org.springframework.web: WARN
+    org.apache.catalina: WARN
+    org.apache.tomcat: WARN
+    org.springframework.transaction: WARN
+    org.mybatis.spring: WARN
+    org.apache.ibatis: WARN
+
+    # 👇 如果你想看 SQL，只开 mapper 层，关闭其他 mybatis 日志
+    com.project.consulation.mapper: DEBUG  # ← 仅显示 SQL，不显示参数和结果（见下方说明）
+
+  # 可选：指定日志格式（精简版）
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+
+login:
+  backend: true
+
+
+openai:
+  api-key: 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
+
+proxy:
+  host: 127.0.0.1
+  port: 7897

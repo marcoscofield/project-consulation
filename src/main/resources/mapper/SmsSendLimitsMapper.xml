@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.project.consulation.mapper.SmsSendLimitsMapper">
+
+
+    <insert id="insertSmsSendLimits" >
+        INSERT INTO sms_send_limits (phone_number, send_at) VALUES (#{phone_number}, #{send_at})
+        ON DUPLICATE KEY UPDATE send_at = #{send_at}
+    </insert>
+
+
+</mapper>

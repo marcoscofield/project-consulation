@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.project.consulation.mapper.SmsVerificationCodesMapper">
+
+
+    <delete id="deleteExperied">
+        DELETE FROM sms_send_limits WHERE phone_number = #{phoneNumber} AND send_at &lt; #{oneMinuteAgo}
+    </delete>
+
+    <select id="getCount" resultType="java.lang.Integer">
+        SELECT COUNT(*) as total FROM sms_send_limits WHERE phone_number = #{phoneNumber}
+    </select>
+
+    <insert id="insertSmsValues">
+        INSERT INTO sms_verification_codes (phone_number, code, created_at, expired_at) VALUES (#{phone_number}, #{code}, #{created_at}, #{expired_at})
+        ON DUPLICATE KEY UPDATE code = #{code}, created_at = #{created_at}, expired_at = #{expired_at}
+    </insert>
+
+</mapper>

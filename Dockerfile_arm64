@@ -1,0 +1,30 @@
+FROM deploy.deepexi.com/dce/d2sf-skywalking-base:jdk8-alpine-arm
+ARG BASE_DIR=/opt/soft
+ARG JVM_SERVER_FIXED_ARGS="-server \
+-XX:+DisableExplicitGC \
+-XX:+UseParNewGC \
+-XX:+UseConcMarkSweepGC \
+-XX:+UseCMSInitiatingOccupancyOnly \
+-XX:CMSInitiatingOccupancyFraction=70 \
+-XX:+ExplicitGCInvokesConcurrentAndUnloadsClasses \
+-XX:+CMSClassUnloadingEnabled \
+-XX:+ParallelRefProcEnabled \
+-XX:+CMSScavengeBeforeRemark \
+-XX:+HeapDumpOnOutOfMemoryError \
+-XX:+PrintGCDetails \
+-XX:+PrintGCTimeStamps \
+-XX:+PrintHeapAtGC \
+-XX:+PrintGCApplicationStoppedTime \
+-XX:+PrintGCDateStamps \
+-XX:ErrorFile=/opt/log/gc/hs_err_pid%p.log \
+-XX:HeapDumpPath=/opt/log/gc -Xloggc:/opt/log/gc/gc%t.log \
+-XX:+StartAttachListener"
+ENV LANG en_US.UTF-8
+ENV LANGUAGE en_US:en
+ENV LC_ALL en_US.UTF-8
+
+WORKDIR ${BASE_DIR}
+# 请确认jar路径是否正确
+COPY ./target/*.jar  ${BASE_DIR}/app.jar
+
+ENTRYPOINT ["sh","-c","exec java  $JAVA_OPT $JVM_SERVER_FIXED_ARGS $APP_ARGUMENTS_OPT -jar app.jar "]

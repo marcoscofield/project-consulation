@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.project.consulation.mapper.EamilVerificationCodesMapper">
+
+
+    <delete id="deleteExperied">
+        DELETE FROM email_send_limits WHERE email = #{email} AND send_at &lt; #{oneMinuteAgo}
+    </delete>
+
+    <select id="getCount" resultType="java.lang.Integer">
+        SELECT COUNT(*) as total FROM email_send_limits WHERE email = #{email}
+    </select>
+
+    <insert id="insertEmailValues">
+        INSERT INTO email_verification_codes (email, code, created_at, expired_at) VALUES (#{email}, #{code}, #{created_at}, #{expired_at})
+        ON DUPLICATE KEY UPDATE code = #{code}, created_at = #{created_at}, expired_at = #{expired_at}
+    </insert>
+
+</mapper>

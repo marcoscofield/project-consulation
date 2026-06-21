@@ -1,0 +1,34 @@
+# mysql的docker容器启动
+docker run -d \
+  --name mysql8 \
+  -p 13306:3306 \
+  -v /data/mysql8.0.28/data:/var/lib/mysql \
+  -v /data/mysql8.0.28/logs:/var/log/mysql \
+  -v /data/mysql8.0.28/conf:/etc/mysql/conf.d \
+  -e MYSQL_ROOT_PASSWORD=RootPassw0rd! \
+  mysql:8.0.28
+
+
+
+#进入mysql
+docker exec -it mysql8.0.28 mysql -uroot -p
+RootPassw0rd
+
+
+
+#构建docker镜像
+docker build -t project-consulation:1.9 .
+docker run -d -p 8080:8080 --name project-consulation -v /data/backend/config/application.yml:/app/application.yml   -e TZ=Asia/Shanghai    project-consulation:1.9
+
+
+
+
+
+
+
+
+
+
+
+
+!

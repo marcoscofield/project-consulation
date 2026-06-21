@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.project.consulation.mapper.ConsulationDetailMapper">
+
+    <select id="getIsPassCount" resultType="java.lang.Integer">
+        select count(1)
+            from consulation_detail a
+            join (select consul_no, question, max(id) as id
+            from consulation_detail b
+            WHERE b.consul_no = #{consulNo}
+            and b.dr=0
+            group by b.question) c on a.id = c.id
+            where a.is_pass = #{isPass}
+    </select>
+
+    <select id="getIsSecondAnswerCount" resultType="java.lang.Integer">
+        select count(1)
+            from consulation_detail a
+            join (select consul_no, question, max(id) as id
+            from consulation_detail b
+            WHERE b.consul_no = #{consulNo}
+            and b.dr=0
+            group by b.question) c on a.id = c.id
+            where a.is_second_answer = '是'
+    </select>
+</mapper>
