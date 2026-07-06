@@ -38,6 +38,13 @@ public class GlobalExceptionHandler {
     }
     */
 
+    @ExceptionHandler(IllegalArgumentException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Result<Void> handleIllegalArgument(IllegalArgumentException e) {
+        log.warn("请求参数错误: {}", e.getMessage(), e);
+        return Result.fail(400, e.getMessage());
+    }
+
     /**
      * 兜底异常处理器（可选）
      */

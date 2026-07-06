@@ -2,8 +2,10 @@ package com.project.consulation.domain.entity;
 
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.project.consulation.enums.ConsulStatusEnum;
 import lombok.Data;
 
@@ -23,6 +25,14 @@ public class Consulation {
 
     /** 咨询编号，由用户编号和用户维度流水号拼接生成，例如 10001001。 */
     private String consulNo;
+
+    /** Dify 会话 ID，用于保证同一会话只创建一条咨询主记录。 */
+    private String conversationId;
+
+    /** 前端透传给 Dify 的业务会话映射 ID，仅用于接口入参，不落库。 */
+    @TableField(exist = false)
+    @JsonAlias("chat_session_id")
+    private String chatSessionId;
 
     /** 咨询所属公司名称，用于 B 端按公司聚合和分页查询。 */
     private String companyName;
@@ -54,6 +64,30 @@ public class Consulation {
 
     /** 客户填写的项目地点。 */
     private String projectLocation;
+
+    /** 当前模型确认的项目阶段，例如可研阶段、实施阶段。 */
+    private String projectStage;
+
+    /** Dify 工作流状态，例如 active、finished。 */
+    private String flowStatus;
+
+    /** Dify 当前问题编号，例如 Q2。 */
+    private String currentQ;
+
+    /** 当前已处理的问答轮次。 */
+    private Integer turnNo;
+
+    /** 最近一轮客户输入，用于列表快速查看。 */
+    private String lastCustomerMessage;
+
+    /** 最近一轮模型回复，用于列表快速查看。 */
+    private String lastCustomerReply;
+
+    /** state.confirmed_information 原始 JSON，保存模型已确认的业务信息快照。 */
+    private String confirmedInformation;
+
+    /** state.milestones 原始 JSON，保存模型累计的里程碑信息快照。 */
+    private String milestones;
 
     /** 咨询从创建到关闭的总耗时文本，例如 0小时3分12秒。 */
     private String costTime;

@@ -4,15 +4,48 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="52f45fc6-c48f-4839-af9c-5be42d211b76" name="更改" comment="" />
+    <list default="true" id="52f45fc6-c48f-4839-af9c-5be42d211b76" name="更改" comment="init">
+      <changelist_data name="ethan" email="marcoscofield@163.com" automatic="false" />
+      <change beforePath="$PROJECT_DIR$/.env.example" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/Dockerfile" beforeDir="false" afterPath="$PROJECT_DIR$/Dockerfile" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/readme.md" beforeDir="false" afterPath="$PROJECT_DIR$/readme.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/config/GlobalExceptionHandler.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/project/consulation/config/GlobalExceptionHandler.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/config/JwtAuthInterceptor.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/project/consulation/config/JwtAuthInterceptor.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/controller/ConsulationController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/project/consulation/controller/ConsulationController.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/domain/entity/Consulation.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/project/consulation/domain/entity/Consulation.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/domain/entity/ConsulationDetail.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/project/consulation/domain/entity/ConsulationDetail.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/service/impl/ConsulationServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/project/consulation/service/impl/ConsulationServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/service/impl/UserServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/project/consulation/service/impl/UserServiceImpl.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/application.yml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/application.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/development-comments.md" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/development-comments.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/mysql-ddl.sql" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/mysql-ddl.sql" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
   <component name="Git.Settings">
+    <option name="RECENT_BRANCH_BY_REPOSITORY">
+      <map>
+        <entry key="$PROJECT_DIR$" value="main" />
+      </map>
+    </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
+  <component name="GitHubPullRequestSearchHistory">{
+  &quot;lastFilter&quot;: {
+    &quot;state&quot;: &quot;OPEN&quot;,
+    &quot;assignee&quot;: &quot;marcoscofield&quot;
+  }
+}</component>
+  <component name="GithubPullRequestsUISettings">{
+  &quot;selectedUrlAndAccountId&quot;: {
+    &quot;url&quot;: &quot;https://github.com/marcoscofield/project-consulation.git&quot;,
+    &quot;accountId&quot;: &quot;13ff1487-27a6-4e63-80f7-2829221658ad&quot;
+  }
+}</component>
   <component name="ProjectColorInfo">{
   &quot;associatedIndex&quot;: 1,
   &quot;fromUser&quot;: false
@@ -24,14 +57,25 @@
   </component>
   <component name="PropertiesComponent"><![CDATA[{
   "keyToString": {
+    "Maven.consulation-management [install].executor": "Run",
     "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RequestMappingsPanelOrder0": "0",
+    "RequestMappingsPanelOrder1": "1",
+    "RequestMappingsPanelWidth0": "75",
+    "RequestMappingsPanelWidth1": "75",
     "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.git.unshallow": "true",
     "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "Spring Boot.StartupApplication.executor": "Debug",
     "codeWithMe.voiceChat.enabledByDefault": "false",
-    "git-widget-placeholder": "main",
+    "git-widget-placeholder": "agent-develop",
     "kotlin-language-version-configured": "true",
     "last_opened_file_path": "/Users/ethan/Documents/Develop/WorkSpace/Java/WorkSpace/独立项目/project-consulation",
+    "node.js.detected.package.eslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
     "nodejs_package_manager_path": "npm",
+    "settings.editor.selected.configurable": "preferences.editor",
     "vue.rearranger.settings.migration": "true"
   }
 }]]></component>
@@ -52,10 +96,28 @@
       <option name="presentableId" value="Default" />
       <updated>1779257438322</updated>
       <workItem from="1782009200728" duration="1472000" />
+      <workItem from="1782096271543" duration="603000" />
+      <workItem from="1782625345943" duration="20340000" />
+      <workItem from="1783145075969" duration="22820000" />
     </task>
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
     <option name="version" value="3" />
+  </component>
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State />
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
+  <component name="XSLT-Support.FileAssociations.UIState">
+    <expand />
+    <select />
   </component>
 </project>

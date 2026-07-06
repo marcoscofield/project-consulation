@@ -1,5 +1,5 @@
 # 使用官方 OpenJDK 1.8 作为基础镜像
-FROM openjdk:8-jdk-alpine
+FROM eclipse-temurin:8-jdk-alpine
 
 
 

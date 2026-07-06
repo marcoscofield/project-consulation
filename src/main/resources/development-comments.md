@@ -2,7 +2,7 @@
 
 ## 项目定位
 
-这是一个基于 Spring Boot 2.7、MyBatis-Plus、MySQL、JWT、短信/邮件验证码和 Coze 工作流集成的智能咨询后端。系统大致分为 C 端客户注册登录与发起咨询、Coze 回写咨询问答、B 端后台查看用户和咨询记录三条主线。
+这是一个基于 Spring Boot 2.7、MyBatis-Plus、MySQL、JWT、短信/邮件验证码和智能体工作流集成的智能咨询后端。系统大致分为 C 端客户注册登录与发起咨询、Dify/Coze 回写咨询问答、B 端后台查看用户和咨询记录三条主线。
 
 ## 目录职责
 
@@ -20,10 +20,11 @@
 1. 用户注册：`UserController.register` 接收 `UserDto`，`UserServiceImpl.register` 校验手机号和 openId 唯一性，使用 `user_sequence_generator` 生成 `userCode`，写入 `user` 表并签发 JWT。
 2. 用户登录：手机号登录先校验短信验证码，也可通过 `login.backend=true` 开启 `88888888` 后门验证码；微信登录按 openId 查询用户。
 3. 接口鉴权：`JwtAuthInterceptor` 拦截所有请求，跳过 `@IgnoreAuth`，验证 `Authorization: Bearer ...`，并将用户信息写入 `UserContext`。
-4. 咨询创建：`ConsulationServiceImpl.insertConsul` 通过 `consul_no_seq` 按用户递增生成咨询编号，写入 `consulation`。
-5. 咨询问答：Coze 或前端调用 `ConsulationController.insertConsulDetail` 写入 `consulation_detail`，后续按 `consulNo` 聚合问题、回答、通过状态和二次回复状态。
+4. 咨询创建：`ConsulationServiceImpl.insertConsul` 通过 `consul_no_seq` 按用户递增生成咨询编号，写入 `consulation`；Dify 场景下由 `conversation_id` 幂等创建或复用同一条咨询主记录。
+5. 咨询问答：Coze 或前端仍可调用 `ConsulationController.insertConsulDetail` 写入 `consulation_detail`；Dify 场景由保存接口在每轮大模型回复后自动插入明细，并保留兼容旧 B 端的 `question`、`answer`、`advice`、`is_pass`、`is_second_answer` 字段。
 6. 可靠度分析：`ReliabilityAnalysis.detail` 可能是普通文本，也可能是 markdown 代码块包裹的 JSON，详情查询时会尝试解析 JSON。
-7. B 端管理：后台账号走 `account` 表登录，JWT role 为 `manager`；用户和咨询列表按公司维度分页查询。
+7. Dify 报告保存：Dify HTTP 节点调用 `POST /consulation-management/dify/report/save-lead-turn` 或 `POST /consulation-management/dify/report/save-turn`。后端先按 `conversation_id` 查找 `consulation`，不存在则用入口透传的 `user_code`、`user_name`、`user_phone`、`user_email`、`consul_type` 等用户信息创建主咨询；再从 `state.confirmed_information`、`state.milestones`、`report_record.extracted_information.items` 抽取公司、项目、阶段和流程状态刷新主表；最后把本轮 `report_record` 拆成可查询字段写入 `consulation_detail`，并把原始 JSON 快照保存到 `dify_report`。
+8. B 端管理：后台账号走 `account` 表登录，JWT role 为 `manager`；用户和咨询列表按公司维度分页查询。
 
 ## 实体到表映射
 
@@ -35,6 +36,7 @@
 - `ConsulationDetail` -> `consulation_detail`
 - `ReliabilityAnalysis` -> `reliability_analysis`
 - `GenerateQuestion` -> `generate_question`
+- `DifyReport` -> `dify_report`
 - `SmsSendLimits` -> `sms_send_limits`
 - `SmsVerificationCodes` -> `sms_verification_codes`
 - `EamilSendLimits` -> `email_send_limits`，类名保留历史拼写，已用 `@TableName` 显式映射到正确表名
@@ -47,6 +49,9 @@
 - 发送限流表不设置手机号或邮箱唯一键，保留一分钟内多条发送记录，才能让次数统计生效。
 - `consul_no_seq.user_code` 是咨询编号序列表主键；旧脚本中的 `seq_date` 与当前 Mapper XML 不一致，已按当前代码改为 `user_code`。
 - 业务代码主要使用逻辑关联字段，没有显式外键；新 DDL 也不强加外键，避免影响现有软删除和历史数据写入方式。
+- Dify 每轮报告保存接口会拆解 `report_record` 中的 `question_code`、`turn_no`、`answer_status`、`processing_type`、`next_action`、`customer_message_summary` 等字段写入 `consulation_detail`，同时保留 `report_record`、`state`、`reasoning_summary`、`decision` 原始 JSON 文本。
+- `consulation.conversation_id` 是 Dify 会话幂等键：不存在时创建新的 `consul_no`，存在时复用原 `consul_no`，保证 B 端同一个问答流程只看到一条咨询主记录。
+- 已有数据库需要执行 `src/main/resources/dify-report-ddl.sql` 增量补齐 Dify 主表、明细表和 `dify_report` 表字段；`mysql-ddl.sql` 是全量重建脚本，包含 `DROP TABLE`。
 
 ## 维护注意点
 

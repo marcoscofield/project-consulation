@@ -1,0 +1,157 @@
+{
+  "text": "{\"customer_reply\":\"您好，我是和您前期对接的AI小助理，为了更好的为您服务，我需要先向您了解一下项目的基本情况。如果沟通过程中我的理解有误，请您多多包涵，收到您的反馈我会尽快改正的，谢谢。\\n\\n收到，已记录贵司项目基本信息。请问当前交流主要用于可研阶段，还是项目实施阶段？\",\"decision\":{\"answer_status\":\"有效\",\"intent\":\"提交项目基本信息\",\"needs_website_retrieval\":\"否\",\"next_action\":\"进入Q2\",\"processing_type\":\"通过记录\",\"website_query\":\"\"},\"display_reply\":\"您好，我是和您前期对接的AI小助理，为了更好的为您服务，我需要先向您了解一下项目的基本情况。如果沟通过程中我的理解有误，请您多多包涵，收到您的反馈我会尽快改正的，谢谢。\\n\\n收到，已记录贵司项目基本信息。请问当前交流主要用于可研阶段，还是项目实施阶段？\",\"reasoning_summary\":{\"answer_status\":\"有效\",\"basis\":\"客户提供了公司名称、项目名称和项目所在地，匹配Q1备案与主体信息要求；项目所在地为成都，可作为地市级地点记录，未发现明显基础事实异常或与历史信息冲突。\",\"next_action\":\"进入Q2，询问当前交流用于可研阶段还是项目实施阶段。\",\"processing_type\":\"通过记录\"},\"report_record\":{\"answer_status\":\"有效\",\"customer_message_summary\":\"客户提供公司名称为北京滴普科技股份有限公司，项目名称为一体化工业加工项目，项目所在地为成都。\",\"extracted_information\":{\"items\":[{\"key\":\"company_name\",\"value\":\"北京滴普科技股份有限公司\"},{\"key\":\"project_name\",\"value\":\"一体化工业加工项目\"},{\"key\":\"project_location\",\"value\":\"成都\"}],\"notes\":\"Q1信息已满足记录要求，未发现明显异常。\"},\"milestone_snapshot\":{\"arrival_time\":\"\",\"civil_duration\":\"\",\"civil_start_time\":\"\",\"commissioning_time\":\"\",\"contract_time\":\"\",\"design_time\":\"\",\"feasibility_time\":\"\",\"installation_ready_time\":\"\",\"investment_time\":\"\",\"manufacturing_time\":\"\",\"material_balance_time\":\"\",\"pilot_test_time\":\"\",\"production_time\":\"\",\"project_stage\":\"\",\"shipping_time\":\"\",\"technical_exchange_time\":\"\",\"tender_completion_time\":\"\"},\"next_action\":\"进入Q2\",\"processing_type\":\"通过记录\",\"question_code\":\"Q1\",\"reasoning_summary\":{\"answer_status\":\"有效\",\"basis\":\"客户回复覆盖Q1核心字段：公司名称、项目名称、项目所在地；未涉及时间链信息，无需进行里程碑冲突判断。\",\"next_action\":\"进入Q2\",\"processing_type\":\"通过记录\"},\"retry_count\":0,\"skip_reason\":\"\",\"skipped\":\"否\",\"turn_no\":1},\"state\":{\"base_anomaly_count\":0,\"confirmed_information\":{\"civil_duration\":\"\",\"civil_start_time\":\"\",\"company_name\":\"北京滴普科技股份有限公司\",\"design_institute_status\":\"\",\"investment_plan_time\":\"\",\"letter_of_credit_status\":\"\",\"material_balance_status\":\"\",\"other_confirmed_notes\":\"\",\"pilot_test_status\":\"\",\"production_time\":\"\",\"project_location\":\"成都\",\"project_name\":\"一体化工业加工项目\",\"project_stage\":\"\",\"tender_completion_time\":\"\"},\"current_q\":\"Q2\",\"flow_status\":\"active\",\"initialized\":\"true\",\"milestones\":{\"arrival_time\":\"\",\"civil_duration\":\"\",\"civil_start_time\":\"\",\"commissioning_time\":\"\",\"contract_time\":\"\",\"design_time\":\"\",\"feasibility_time\":\"\",\"installation_ready_time\":\"\",\"investment_time\":\"\",\"manufacturing_time\":\"\",\"material_balance_time\":\"\",\"pilot_test_time\":\"\",\"production_time\":\"\",\"project_stage\":\"\",\"shipping_time\":\"\",\"technical_exchange_time\":\"\",\"tender_completion_time\":\"\"},\"missing_information\":[],\"pending_clarification\":{\"attempts\":0,\"field\":\"\",\"question\":\"\",\"type\":\"\"},\"preinfo_only_streak\":0,\"process_records\":[{\"answer_status\":\"有效\",\"customer_message_summary\":\"客户提供公司名称、项目名称和项目所在地。\",\"next_action\":\"进入Q2\",\"processing_type\":\"通过记录\",\"question_code\":\"Q1\",\"retry_count\":0,\"skip_reason\":\"\",\"skipped\":\"否\",\"turn_no\":1}],\"reasoning_enabled\":\"false\",\"retry_count\":0,\"turn_no\":1}}",
+  "reasoning_content": "",
+  "usage": {
+    "completion_price": "0.04134",
+    "completion_price_unit": "0.000001",
+    "completion_tokens": 1378,
+    "completion_unit_price": "30",
+    "currency": "USD",
+    "latency": 18.264,
+    "prompt_price": "0.036965",
+    "prompt_price_unit": "0.000001",
+    "prompt_tokens": 7393,
+    "prompt_unit_price": "5",
+    "time_to_first_token": 12.119,
+    "time_to_generate": 6.145,
+    "total_price": "0.078305",
+    "total_tokens": 8771
+  },
+  "finish_reason": "stop",
+  "structured_output": {
+    "customer_reply": "您好，我是和您前期对接的AI小助理，为了更好的为您服务，我需要先向您了解一下项目的基本情况。如果沟通过程中我的理解有误，请您多多包涵，收到您的反馈我会尽快改正的，谢谢。\n\n收到，已记录贵司项目基本信息。请问当前交流主要用于可研阶段，还是项目实施阶段？",
+    "decision": {
+      "answer_status": "有效",
+      "intent": "提交项目基本信息",
+      "needs_website_retrieval": "否",
+      "next_action": "进入Q2",
+      "processing_type": "通过记录",
+      "website_query": ""
+    },
+    "display_reply": "您好，我是和您前期对接的AI小助理，为了更好的为您服务，我需要先向您了解一下项目的基本情况。如果沟通过程中我的理解有误，请您多多包涵，收到您的反馈我会尽快改正的，谢谢。\n\n收到，已记录贵司项目基本信息。请问当前交流主要用于可研阶段，还是项目实施阶段？",
+    "reasoning_summary": {
+      "answer_status": "有效",
+      "basis": "客户提供了公司名称、项目名称和项目所在地，匹配Q1备案与主体信息要求；项目所在地为成都，可作为地市级地点记录，未发现明显基础事实异常或与历史信息冲突。",
+      "next_action": "进入Q2，询问当前交流用于可研阶段还是项目实施阶段。",
+      "processing_type": "通过记录"
+    },
+    "report_record": {
+      "answer_status": "有效",
+      "customer_message_summary": "客户提供公司名称为北京滴普科技股份有限公司，项目名称为一体化工业加工项目，项目所在地为成都。",
+      "extracted_information": {
+        "items": [
+          {
+            "key": "company_name",
+            "value": "北京滴普科技股份有限公司"
+          },
+          {
+            "key": "project_name",
+            "value": "一体化工业加工项目"
+          },
+          {
+            "key": "project_location",
+            "value": "成都"
+          }
+        ],
+        "notes": "Q1信息已满足记录要求，未发现明显异常。"
+      },
+      "milestone_snapshot": {
+        "arrival_time": "",
+        "civil_duration": "",
+        "civil_start_time": "",
+        "commissioning_time": "",
+        "contract_time": "",
+        "design_time": "",
+        "feasibility_time": "",
+        "installation_ready_time": "",
+        "investment_time": "",
+        "manufacturing_time": "",
+        "material_balance_time": "",
+        "pilot_test_time": "",
+        "production_time": "",
+        "project_stage": "",
+        "shipping_time": "",
+        "technical_exchange_time": "",
+        "tender_completion_time": ""
+      },
+      "next_action": "进入Q2",
+      "processing_type": "通过记录",
+      "question_code": "Q1",
+      "reasoning_summary": {
+        "answer_status": "有效",
+        "basis": "客户回复覆盖Q1核心字段：公司名称、项目名称、项目所在地；未涉及时间链信息，无需进行里程碑冲突判断。",
+        "next_action": "进入Q2",
+        "processing_type": "通过记录"
+      },
+      "retry_count": 0,
+      "skip_reason": "",
+      "skipped": "否",
+      "turn_no": 1
+    },
+    "state": {
+      "base_anomaly_count": 0,
+      "confirmed_information": {
+        "civil_duration": "",
+        "civil_start_time": "",
+        "company_name": "北京滴普科技股份有限公司",
+        "design_institute_status": "",
+        "investment_plan_time": "",
+        "letter_of_credit_status": "",
+        "material_balance_status": "",
+        "other_confirmed_notes": "",
+        "pilot_test_status": "",
+        "production_time": "",
+        "project_location": "成都",
+        "project_name": "一体化工业加工项目",
+        "project_stage": "",
+        "tender_completion_time": ""
+      },
+      "current_q": "Q2",
+      "flow_status": "active",
+      "initialized": "true",
+      "milestones": {
+        "arrival_time": "",
+        "civil_duration": "",
+        "civil_start_time": "",
+        "commissioning_time": "",
+        "contract_time": "",
+        "design_time": "",
+        "feasibility_time": "",
+        "installation_ready_time": "",
+        "investment_time": "",
+        "manufacturing_time": "",
+        "material_balance_time": "",
+        "pilot_test_time": "",
+        "production_time": "",
+        "project_stage": "",
+        "shipping_time": "",
+        "technical_exchange_time": "",
+        "tender_completion_time": ""
+      },
+      "missing_information": [],
+      "pending_clarification": {
+        "attempts": 0,
+        "field": "",
+        "question": "",
+        "type": ""
+      },
+      "preinfo_only_streak": 0,
+      "process_records": [
+        {
+          "answer_status": "有效",
+          "customer_message_summary": "客户提供公司名称、项目名称和项目所在地。",
+          "next_action": "进入Q2",
+          "processing_type": "通过记录",
+          "question_code": "Q1",
+          "retry_count": 0,
+          "skip_reason": "",
+          "skipped": "否",
+          "turn_no": 1
+        }
+      ],
+      "reasoning_enabled": "false",
+      "retry_count": 0,
+      "turn_no": 1
+    }
+  }
+}

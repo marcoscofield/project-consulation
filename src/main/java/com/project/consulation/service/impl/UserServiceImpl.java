@@ -106,6 +106,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if (result > 0) {
             Map<String, Object> claims = new HashMap<>();
             claims.put("id", user2.getId());
+            claims.put("userCode", user2.getUserCode());
             claims.put("userName", user2.getUserName());
             claims.put("companyName", user2.getCompanyName());
             claims.put("phone", user2.getPhone());
@@ -171,6 +172,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         // 初始化 JwtTokenService（secret 最少 32 位，否则会报错）
         Map<String, Object> claims = new HashMap<>();
         claims.put("id", user.getId());
+        claims.put("userCode", user.getUserCode());
         claims.put("userName", user.getUserName());
         claims.put("companyName", user.getCompanyName());
         claims.put("phone", user.getPhone());
@@ -200,6 +202,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         // 初始化 JwtTokenService（secret 最少 32 位，否则会报错）
         Map<String, Object> claims = new HashMap<>();
         claims.put("id", user.getId());
+        claims.put("userCode", user.getUserCode());
         claims.put("userName", user.getUserName());
         claims.put("companyName", user.getCompanyName());
         claims.put("phone", user.getPhone());
@@ -224,22 +227,23 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     public Result<Object> getUserInfo(String token) {
         DecodedJWT decodedJWT = jwtTokenService.verifyToken(token);
         Map<String, Claim> claims = decodedJWT.getClaims();
-        String role = claims.get("role").asString();
+        String role = claimString(claims, "role");
         if ("user".equals(role)) {
             User user = User.builder()
-                    .id(Integer.parseInt(claims.get("id").toString()))
-                    .userName(claims.get("userName").asString())
-                    .companyName(claims.get("companyName").asString())
-                    .phone(claims.get("phone").asString())
-                    .position(claims.get("position").asString())
-                    .email(claims.get("email").asString())
-                    .openId(claims.get("openId").asString())
+                    .id(claimInteger(claims, "id"))
+                    .userCode(claimString(claims, "userCode"))
+                    .userName(claimString(claims, "userName"))
+                    .companyName(claimString(claims, "companyName"))
+                    .phone(claimString(claims, "phone"))
+                    .position(claimString(claims, "position"))
+                    .email(claimString(claims, "email"))
+                    .openId(claimString(claims, "openId"))
                     .build();
             log.info(user.toString());
 
             return Result.payload(user);
         } else if ("manager".equals(role)) {
-            Account account = Account.builder().userName(claims.get("userName").toString()).build();
+            Account account = Account.builder().userName(claimString(claims, "userName")).build();
             return Result.payload(account);
         }
         return null;
@@ -290,5 +294,27 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         userSequenceGeneratorMapper.incrementSeqValue("user_code");
         Integer nextValue = userSequenceGeneratorMapper.getSeqValue("user_code");
         return String.valueOf(nextValue);
+    }
+
+    private String claimString(Map<String, Claim> claims, String key) {
+        Claim claim = claims.get(key);
+        return claim == null ? null : claim.asString();
+    }
+
+    private Integer claimInteger(Map<String, Claim> claims, String key) {
+        Claim claim = claims.get(key);
+        if (claim == null) {
+            return null;
+        }
+        Integer intValue = claim.asInt();
+        if (intValue != null) {
+            return intValue;
+        }
+        Long longValue = claim.asLong();
+        if (longValue != null) {
+            return longValue.intValue();
+        }
+        String stringValue = claim.asString();
+        return stringValue == null ? null : Integer.parseInt(stringValue);
     }
 }

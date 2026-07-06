@@ -56,16 +56,17 @@ public class JwtAuthInterceptor implements HandlerInterceptor {
             DecodedJWT decodedJWT = jwtTokenService.verifyToken(token);
 
             Map<String, Claim> claims = decodedJWT.getClaims();
-            String role = claims.get("role").asString();
+            String role = claimString(claims, "role");
             if ("user".equals(role)) {
                 User user = User.builder()
-                        .id(Integer.parseInt(claims.get("id").toString()))
-                        .userName(claims.get("userName").asString())
-                        .companyName(claims.get("companyName").asString())
-                        .phone(claims.get("phone").asString())
-                        .position(claims.get("position").asString())
-                        .email(claims.get("email").asString())
-                        .openId(claims.containsKey("openId")?claims.get("openId").asString():"")
+                        .id(claimInteger(claims, "id"))
+                        .userCode(claimString(claims, "userCode"))
+                        .userName(claimString(claims, "userName"))
+                        .companyName(claimString(claims, "companyName"))
+                        .phone(claimString(claims, "phone"))
+                        .position(claimString(claims, "position"))
+                        .email(claimString(claims, "email"))
+                        .openId(claims.containsKey("openId") ? claimString(claims, "openId") : "")
                         .build();
                 UserContext.setUser(user);
             }
@@ -87,6 +88,29 @@ public class JwtAuthInterceptor implements HandlerInterceptor {
         String json = objectMapper.writeValueAsString(result);
         response.getWriter().write(json);
     }
+
+    private String claimString(Map<String, Claim> claims, String key) {
+        Claim claim = claims.get(key);
+        return claim == null ? null : claim.asString();
+    }
+
+    private Integer claimInteger(Map<String, Claim> claims, String key) {
+        Claim claim = claims.get(key);
+        if (claim == null) {
+            return null;
+        }
+        Integer intValue = claim.asInt();
+        if (intValue != null) {
+            return intValue;
+        }
+        Long longValue = claim.asLong();
+        if (longValue != null) {
+            return longValue.intValue();
+        }
+        String stringValue = claim.asString();
+        return stringValue == null ? null : Integer.parseInt(stringValue);
+    }
+
     @Override
     public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) {
         // 防止内存泄露

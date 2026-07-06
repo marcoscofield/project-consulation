@@ -5,8 +5,12 @@ import com.alibaba.fastjson.JSONObject;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.project.consulation.domain.entity.Consulation;
 import com.project.consulation.domain.entity.ConsulationDetail;
+import com.project.consulation.domain.entity.DifyChatSession;
 import com.project.consulation.domain.entity.ReliabilityAnalysis;
 import com.project.consulation.domain.vo.CompanyVo;
 import com.project.consulation.domain.vo.ConsulationVo;
@@ -15,9 +19,11 @@ import com.project.consulation.mapper.ConsulationDetailMapper;
 import com.project.consulation.mapper.ConsulationMapper;
 import com.project.consulation.mapper.ReliabilityAnalysisMapper;
 import com.project.consulation.service.ConsulationService;
+import com.project.consulation.service.DifyChatSessionService;
 import com.project.consulation.untils.TimeUntil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.beanutils.BeanUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,6 +44,8 @@ import java.util.stream.Collectors;
 @Slf4j
 public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consulation> implements ConsulationService {
 
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
     @Resource
     private ConsulationMapper consulationMapper;
     @Resource
@@ -46,6 +54,8 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
     private ConsulationDetailMapper consulationDetailMapper;
     @Resource
     private ReliabilityAnalysisMapper reliabilityAnalysisMapper;
+    @Resource
+    private DifyChatSessionService difyChatSessionService;
 
     @Override
     public Page<CompanyVo> getConsulCompanyList(Integer pageNo, Integer pageSize) {
@@ -68,6 +78,17 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
     @Override
     @Transactional(rollbackFor = Exception.class)
     public String insertConsul(Consulation consulation) {
+        fillConsulationFromChatSession(consulation);
+        if (StringUtils.isNotBlank(consulation.getConversationId())) {
+            Consulation existing = consulationMapper.selectOne(new LambdaQueryWrapper<Consulation>()
+                    .eq(Consulation::getConversationId, consulation.getConversationId())
+                    .eq(Consulation::getDr, 0)
+                    .last("limit 1"));
+            if (existing != null) {
+                return existing.getConsulNo();
+            }
+        }
+        fillConsulationDefaults(consulation);
         consulation.setConsulNo(generateConsulNo(consulation.getUserCode()));
         consulation.setConsulTime(TimeUntil.now());
         int result = consulationMapper.insert(consulation);
@@ -76,6 +97,7 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
 
     @Override
     public int insertConsulDetail(ConsulationDetail consulationDetail) {
+        fillConsulDetailFromDifyPayload(consulationDetail);
         return consulationDetailMapper.insert(consulationDetail);
     }
 
@@ -207,6 +229,7 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
 
 
     public String generateConsulNo(String userCode) {
+        userCode = StringUtils.defaultIfBlank(userCode, "DIFY").trim();
         // 1. 确保该用户的序号记录存在（首次咨询时初始化）
         consulNoSeqMapper.initSeqIfNotExists(userCode);
 
@@ -219,9 +242,306 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
             throw new RuntimeException("Failed to generate consultation number for user: " + userCode);
         }
 
-        // 4. 格式化：用户编号（前5位）+ 3位序号（001起）
-        String userCode5 = String.format("%-5s", userCode).substring(0, 5); // 确保至少5位？见下方说明
-        return String.format("%s%03d", userCode5, seq);
+        // 4. 格式化：用户编号最多取前5位，不补空格；后接3位序号（001起）。
+        String userCodePrefix = userCode.length() > 5 ? userCode.substring(0, 5) : userCode;
+        return String.format("%s%03d", userCodePrefix, seq);
+    }
+
+    private void fillConsulationDefaults(Consulation consulation) {
+        consulation.setUserCode(limit(StringUtils.defaultIfBlank(consulation.getUserCode(), "DIFY"), 32));
+        consulation.setUserName(limit(StringUtils.defaultIfBlank(consulation.getUserName(), consulation.getUserCode()), 64));
+        consulation.setCompanyName(limit(StringUtils.defaultIfBlank(consulation.getCompanyName(), "Dify问答"), 128));
+        consulation.setConsulType(limit(StringUtils.defaultIfBlank(consulation.getConsulType(), "Dify问答"), 64));
+        if (consulation.getDr() == null) {
+            consulation.setDr(0);
+        }
+    }
+
+    private void fillConsulationFromChatSession(Consulation consulation) {
+        if (consulation == null) {
+            return;
+        }
+        if (StringUtils.isBlank(consulation.getChatSessionId())) {
+            if (StringUtils.isNotBlank(consulation.getConversationId()) && !hasOwnerSnapshot(consulation)) {
+                throw new IllegalArgumentException("chatSessionId 不能为空，Dify 咨询必须关联业务系统用户");
+            }
+            return;
+        }
+
+        DifyChatSession chatSession = difyChatSessionService.getByChatSessionId(consulation.getChatSessionId());
+        if (chatSession == null) {
+            throw new IllegalArgumentException("chatSessionId 无效或已过期，无法关联业务系统用户");
+        }
+        if (StringUtils.isBlank(consulation.getUserCode())) {
+            consulation.setUserCode(limit(chatSession.getUserCode(), 32));
+        }
+        if (StringUtils.isBlank(consulation.getUserName())) {
+            consulation.setUserName(limit(chatSession.getUserName(), 64));
+        }
+        if (StringUtils.isBlank(consulation.getUserPhone())) {
+            consulation.setUserPhone(limit(chatSession.getUserPhone(), 32));
+        }
+        if (StringUtils.isBlank(consulation.getUserEmail())) {
+            consulation.setUserEmail(limit(chatSession.getUserEmail(), 128));
+        }
+        if (StringUtils.isBlank(consulation.getCompanyName())) {
+            consulation.setCompanyName(limit(chatSession.getCompanyName(), 128));
+        }
+        if (StringUtils.isNotBlank(consulation.getConversationId()) && !hasOwnerSnapshot(consulation)) {
+            throw new IllegalArgumentException("chatSessionId 对应的业务用户信息不完整，无法创建 Dify 咨询");
+        }
+    }
+
+    private boolean hasOwnerSnapshot(Consulation consulation) {
+        return StringUtils.isNotBlank(consulation.getUserCode())
+                || StringUtils.isNotBlank(consulation.getUserName())
+                || StringUtils.isNotBlank(consulation.getUserPhone())
+                || StringUtils.isNotBlank(consulation.getUserEmail());
+    }
+
+    private void fillConsulDetailFromDifyPayload(ConsulationDetail detail) {
+        if (detail == null) {
+            return;
+        }
+        resolveConsulNoByConversationId(detail);
+
+        JsonNode reportRecord = readJson(detail.getReportRecord());
+        JsonNode state = readJson(detail.getState());
+        JsonNode decision = readJson(detail.getDecision());
+        JsonNode reasoningSummary = firstNode(nodePath(reportRecord, "reasoning_summary"), readJson(detail.getReasoningSummary()));
+
+        String questionCode = firstNonBlank(
+                detail.getQuestionCode(),
+                textField(reportRecord, "question_code", "question_no"),
+                detail.getCurrentQ(),
+                textField(state, "current_q", "currentQ"));
+        if (StringUtils.isNotBlank(questionCode)) {
+            detail.setQuestionCode(questionCode);
+        }
+
+        String currentQ = firstNonBlank(detail.getCurrentQ(), textField(state, "current_q", "currentQ"));
+        if (StringUtils.isNotBlank(currentQ)) {
+            detail.setCurrentQ(currentQ);
+        }
+
+        Integer turnNo = firstInteger(detail.getTurnNo(), intPath(reportRecord, "turn_no"), intPath(state, "turn_no"));
+        if (turnNo != null) {
+            detail.setTurnNo(turnNo);
+        }
+
+        String flowStatus = firstNonBlank(detail.getFlowStatus(), textField(state, "flow_status", "flowStatus"));
+        if (StringUtils.isNotBlank(flowStatus)) {
+            detail.setFlowStatus(flowStatus);
+        }
+
+        if (StringUtils.isBlank(detail.getCustomerMessageSummary())) {
+            detail.setCustomerMessageSummary(textField(reportRecord, "customer_message_summary", "customerMessageSummary"));
+        }
+
+        String answerStatus = firstNonBlank(
+                detail.getAnswerStatus(),
+                textField(reportRecord, "answer_status", "answerStatus"),
+                textField(reasoningSummary, "answer_status", "answerStatus"),
+                textField(decision, "answer_status", "answerStatus"));
+        if (StringUtils.isNotBlank(answerStatus)) {
+            detail.setAnswerStatus(answerStatus);
+        }
+
+        if (StringUtils.isBlank(detail.getProcessingType())) {
+            detail.setProcessingType(firstNonBlank(
+                    textField(reportRecord, "processing_type", "processingType"),
+                    textField(reasoningSummary, "processing_type", "processingType"),
+                    textField(decision, "processing_type", "processingType")));
+        }
+
+        if (StringUtils.isBlank(detail.getNextAction())) {
+            detail.setNextAction(firstNonBlank(
+                    textField(reportRecord, "next_action", "nextAction"),
+                    textField(reasoningSummary, "next_action", "nextAction"),
+                    textField(decision, "next_action", "nextAction")));
+        }
+
+        if (StringUtils.isBlank(detail.getExtractedInformation())) {
+            detail.setExtractedInformation(toJson(nodePath(reportRecord, "extracted_information")));
+        }
+        if (StringUtils.isBlank(detail.getMilestoneSnapshot())) {
+            detail.setMilestoneSnapshot(toJson(nodePath(reportRecord, "milestone_snapshot")));
+        }
+        if (StringUtils.isBlank(detail.getReasoningSummary())) {
+            detail.setReasoningSummary(toJson(reasoningSummary));
+        }
+
+        Integer retryCount = firstInteger(detail.getRetryCount(), intPath(reportRecord, "retry_count"), intPath(state, "retry_count"));
+        if (retryCount != null) {
+            detail.setRetryCount(retryCount);
+        }
+
+        if (StringUtils.isBlank(detail.getSkipped())) {
+            detail.setSkipped(textField(reportRecord, "skipped"));
+        }
+        if (StringUtils.isBlank(detail.getSkipReason())) {
+            detail.setSkipReason(textField(reportRecord, "skip_reason", "skipReason"));
+        }
+        if (StringUtils.isBlank(detail.getQuestion())) {
+            detail.setQuestion(questionCode);
+        }
+        if (StringUtils.isBlank(detail.getAnswer())) {
+            detail.setAnswer(detail.getCustomerMessage());
+        }
+        if (StringUtils.isBlank(detail.getAdvice())) {
+            detail.setAdvice(toJson(reasoningSummary));
+        }
+        if (StringUtils.isBlank(detail.getIsPass())) {
+            detail.setIsPass(normalizePass(answerStatus));
+        }
+        if (StringUtils.isBlank(detail.getIsSecondAnswer())) {
+            detail.setIsSecondAnswer(normalizeSecondAnswer(retryCount));
+        }
+        if (StringUtils.isBlank(detail.getCreateTime())) {
+            detail.setCreateTime(TimeUntil.now());
+        }
+        if (detail.getDr() == null) {
+            detail.setDr(0);
+        }
+    }
+
+    private void resolveConsulNoByConversationId(ConsulationDetail detail) {
+        if (StringUtils.isBlank(detail.getConversationId())) {
+            return;
+        }
+        Consulation existing = consulationMapper.selectOne(new LambdaQueryWrapper<Consulation>()
+                .eq(Consulation::getConversationId, detail.getConversationId())
+                .eq(Consulation::getDr, 0)
+                .last("limit 1"));
+        if (existing != null && StringUtils.isNotBlank(existing.getConsulNo())) {
+            detail.setConsulNo(existing.getConsulNo());
+        }
+    }
+
+    private JsonNode readJson(String json) {
+        if (StringUtils.isBlank(json)) {
+            return null;
+        }
+        try {
+            return objectMapper.readTree(json);
+        } catch (JsonProcessingException ignored) {
+            return null;
+        }
+    }
+
+    private String toJson(JsonNode node) {
+        if (node == null || node.isNull()) {
+            return null;
+        }
+        try {
+            return objectMapper.writeValueAsString(node);
+        } catch (JsonProcessingException e) {
+            throw new IllegalArgumentException("Dify 明细 JSON 序列化失败", e);
+        }
+    }
+
+    private JsonNode firstNode(JsonNode... nodes) {
+        for (JsonNode node : nodes) {
+            if (node != null && !node.isNull()) {
+                return node;
+            }
+        }
+        return null;
+    }
+
+    private JsonNode nodePath(JsonNode node, String... path) {
+        JsonNode current = node;
+        for (String segment : path) {
+            if (current == null || current.isNull()) {
+                return null;
+            }
+            current = current.get(segment);
+        }
+        return current;
+    }
+
+    private String textField(JsonNode node, String... fieldNames) {
+        if (node == null || node.isNull()) {
+            return null;
+        }
+        for (String fieldName : fieldNames) {
+            String value = nodeToText(node.get(fieldName));
+            if (StringUtils.isNotBlank(value)) {
+                return value;
+            }
+        }
+        return null;
+    }
+
+    private String nodeToText(JsonNode value) {
+        if (value == null || value.isNull()) {
+            return null;
+        }
+        if (value.isTextual() || value.isNumber() || value.isBoolean()) {
+            return value.asText();
+        }
+        return value.toString();
+    }
+
+    private Integer intPath(JsonNode node, String... path) {
+        JsonNode value = nodePath(node, path);
+        if (value == null || value.isNull()) {
+            return null;
+        }
+        if (value.isInt() || value.isLong()) {
+            return value.asInt();
+        }
+        String text = nodeToText(value);
+        if (StringUtils.isBlank(text)) {
+            return null;
+        }
+        try {
+            return Integer.valueOf(text);
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
+    private Integer firstInteger(Integer... values) {
+        for (Integer value : values) {
+            if (value != null) {
+                return value;
+            }
+        }
+        return null;
+    }
+
+    private String firstNonBlank(String... values) {
+        for (String value : values) {
+            if (StringUtils.isNotBlank(value)) {
+                return value;
+            }
+        }
+        return null;
+    }
+
+    private String normalizePass(String answerStatus) {
+        if (StringUtils.isBlank(answerStatus)) {
+            return null;
+        }
+        if ("有效".equals(answerStatus) || "通过".equals(answerStatus)) {
+            return "通过";
+        }
+        if ("无效".equals(answerStatus) || "不通过".equals(answerStatus)) {
+            return "不通过";
+        }
+        return answerStatus;
+    }
+
+    private String normalizeSecondAnswer(Integer retryCount) {
+        return retryCount != null && retryCount > 0 ? "是" : "否";
+    }
+
+    private String limit(String value, int maxLength) {
+        if (value == null || value.length() <= maxLength) {
+            return value;
+        }
+        return value.substring(0, maxLength);
     }
 
 }
