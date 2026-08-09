@@ -7,6 +7,7 @@ import com.project.consulation.domain.entity.User;
 import com.project.consulation.mapper.DifyChatSessionMapper;
 import com.project.consulation.service.DifyChatSessionService;
 import com.project.consulation.untils.TimeUntil;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +19,7 @@ import java.util.UUID;
  */
 @Service
 @Transactional(rollbackFor = Exception.class)
+@Slf4j
 public class DifyChatSessionServiceImpl extends ServiceImpl<DifyChatSessionMapper, DifyChatSession>
         implements DifyChatSessionService {
 
@@ -31,13 +33,29 @@ public class DifyChatSessionServiceImpl extends ServiceImpl<DifyChatSessionMappe
 
     @Override
     public DifyChatSession createForUser(User user) {
+        log.info("创建或复用 Dify 会话开始: user={}", user);
         if (user == null) {
+            log.warn("创建或复用 Dify 会话失败，用户为空");
             throw new IllegalStateException("当前用户未登录，无法创建 Dify 会话");
         }
 
         DifyChatSession existing = getActiveSessionForUser(user);
         if (existing != null) {
+            log.info("复用已有 Dify 会话: user={}, session={}", user, existing);
             return existing;
+        }
+
+        DifyChatSession session = createNewForUser(user);
+        log.info("未找到可复用会话，已新建 Dify 会话: user={}, session={}", user, session);
+        return session;
+    }
+
+    @Override
+    public DifyChatSession createNewForUser(User user) {
+        log.info("强制新建 Dify 会话开始: user={}", user);
+        if (user == null) {
+            log.warn("强制新建 Dify 会话失败，用户为空");
+            throw new IllegalStateException("当前用户未登录，无法创建 Dify 会话");
         }
 
         DifyChatSession session = new DifyChatSession();
@@ -52,37 +70,55 @@ public class DifyChatSessionServiceImpl extends ServiceImpl<DifyChatSessionMappe
         session.setCreateTime(TimeUntil.now());
         session.setDr(0);
 
-        difyChatSessionMapper.insert(session);
+        int result = difyChatSessionMapper.insert(session);
+        log.info("强制新建 Dify 会话完成: insertResult={}, session={}", result, session);
         return session;
     }
 
     @Override
     public DifyChatSession getByChatSessionId(String chatSessionId) {
         if (StringUtils.isBlank(chatSessionId)) {
+            log.warn("查询 Dify 会话失败，chatSessionId 为空");
             return null;
         }
-        return difyChatSessionMapper.selectOne(new LambdaQueryWrapper<DifyChatSession>()
+        log.info("按 chatSessionId 查询 Dify 会话开始: chatSessionId={}", chatSessionId);
+        DifyChatSession session = difyChatSessionMapper.selectOne(new LambdaQueryWrapper<DifyChatSession>()
                 .eq(DifyChatSession::getChatSessionId, chatSessionId)
                 .eq(DifyChatSession::getStatus, STATUS_ACTIVE)
                 .eq(DifyChatSession::getDr, 0));
+        log.info("按 chatSessionId 查询 Dify 会话完成: chatSessionId={}, session={}", chatSessionId, session);
+        return session;
     }
 
-    private DifyChatSession getActiveSessionForUser(User user) {
+    @Override
+    public DifyChatSession getActiveSessionForUser(User user) {
+        if (user == null) {
+            log.warn("查询用户可用 Dify 会话失败，用户为空");
+            return null;
+        }
         LambdaQueryWrapper<DifyChatSession> wrapper = new LambdaQueryWrapper<DifyChatSession>()
                 .eq(DifyChatSession::getStatus, STATUS_ACTIVE)
                 .eq(DifyChatSession::getDr, 0)
                 .orderByDesc(DifyChatSession::getId)
                 .last("limit 1");
+        String matchBy;
         if (user.getId() != null) {
             wrapper.eq(DifyChatSession::getUserId, user.getId());
+            matchBy = "userId=" + user.getId();
         } else if (StringUtils.isNotBlank(user.getUserCode())) {
             wrapper.eq(DifyChatSession::getUserCode, user.getUserCode());
+            matchBy = "userCode=" + user.getUserCode();
         } else if (StringUtils.isNotBlank(user.getPhone())) {
             wrapper.eq(DifyChatSession::getUserPhone, user.getPhone());
+            matchBy = "phone=" + user.getPhone();
         } else {
+            log.warn("查询用户可用 Dify 会话失败，用户没有可匹配字段: user={}", user);
             return null;
         }
-        return difyChatSessionMapper.selectOne(wrapper);
+        log.info("查询用户可用 Dify 会话开始: user={}, matchBy={}", user, matchBy);
+        DifyChatSession session = difyChatSessionMapper.selectOne(wrapper);
+        log.info("查询用户可用 Dify 会话完成: matchBy={}, session={}", matchBy, session);
+        return session;
     }
 
     private String limit(String value, int maxLength) {

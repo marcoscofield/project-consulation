@@ -4,12 +4,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.project.consulation.config.GlobalExceptionHandler;
 import com.project.consulation.config.UserContext;
 import com.project.consulation.domain.entity.Consulation;
+import com.project.consulation.domain.entity.ConsulationDetail;
 import com.project.consulation.domain.entity.DifyChatSession;
-import com.project.consulation.domain.entity.DifyReport;
 import com.project.consulation.domain.entity.User;
+import com.project.consulation.enums.ConsulStatusEnum;
 import com.project.consulation.service.ConsulationService;
 import com.project.consulation.service.DifyChatSessionService;
-import com.project.consulation.service.DifyReportService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,7 +23,9 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -41,16 +43,12 @@ class ConsulationControllerMappingTest {
     private ConsulationService consulationService;
 
     @Mock
-    private DifyReportService difyReportService;
-
-    @Mock
     private DifyChatSessionService difyChatSessionService;
 
     @BeforeEach
     void setUp() {
         ConsulationController controller = new ConsulationController();
         ReflectionTestUtils.setField(controller, "consulationService", consulationService);
-        ReflectionTestUtils.setField(controller, "difyReportService", difyReportService);
         ReflectionTestUtils.setField(controller, "difyChatSessionService", difyChatSessionService);
         mockMvc = MockMvcBuilders.standaloneSetup(controller)
                 .setControllerAdvice(new GlobalExceptionHandler())
@@ -64,11 +62,7 @@ class ConsulationControllerMappingTest {
 
     @Test
     void difySaveLeadTurnIsHandledByConsulationController() throws Exception {
-        DifyReport report = new DifyReport();
-        report.setId(1L);
-        report.setConversationId("conv-001");
-        report.setConsulNo("DIFY001");
-        when(difyReportService.saveTurn(any())).thenReturn(report);
+        when(consulationService.insertConsulDetail(any(ConsulationDetail.class))).thenReturn(1);
 
         mockMvc.perform(post("/dify/report/save-lead-turn")
                         .contentType("application/json")
@@ -80,7 +74,10 @@ class ConsulationControllerMappingTest {
                                 .put("current_q", "Q1"))))
                 .andExpect(status().isOk());
 
-        verify(difyReportService).saveTurn(any());
+        ArgumentCaptor<ConsulationDetail> captor = ArgumentCaptor.forClass(ConsulationDetail.class);
+        verify(consulationService).insertConsulDetail(captor.capture());
+        assertEquals("conv-001", captor.getValue().getConversationId());
+        assertEquals("Q1", captor.getValue().getCurrentQ());
     }
 
     @Test
@@ -116,7 +113,7 @@ class ConsulationControllerMappingTest {
     }
 
     @Test
-    void difySessionCreationReturnsChatSessionIdForCurrentUser() throws Exception {
+    void difySessionCreationReturnsResumeModeForRunningConsulation() throws Exception {
         User user = User.builder()
                 .id(12)
                 .userCode("U1001")
@@ -127,14 +124,63 @@ class ConsulationControllerMappingTest {
                 .build();
         UserContext.setUser(user);
 
+        Consulation running = new Consulation();
+        running.setId(8);
+        running.setConsulNo("U1001001");
+        running.setConversationId("conv-001");
+        running.setUserCode("U1001");
+        running.setConsulStatus(ConsulStatusEnum.RUNNING.getValue());
+        running.setCurrentQ("Q4");
+
         DifyChatSession session = new DifyChatSession();
         session.setChatSessionId("chat-session-001");
-        when(difyChatSessionService.createForUser(any(User.class))).thenReturn(session);
+        when(consulationService.getOne(any(), eq(false))).thenReturn(running);
+        when(difyChatSessionService.getActiveSessionForUser(any(User.class))).thenReturn(session);
 
         mockMvc.perform(post("/dify/session"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.chatSessionId").value("chat-session-001"));
+                .andExpect(jsonPath("$.data.mode").value("RESUME"))
+                .andExpect(jsonPath("$.data.chatSessionId").value("chat-session-001"))
+                .andExpect(jsonPath("$.data.difyUserId").value("U1001_chat-session-001"))
+                .andExpect(jsonPath("$.data.conversationId").value("conv-001"))
+                .andExpect(jsonPath("$.data.consulNo").value("U1001001"))
+                .andExpect(jsonPath("$.data.currentQ").value("Q4"));
 
-        verify(difyChatSessionService).createForUser(user);
+        verify(difyChatSessionService).getActiveSessionForUser(user);
+        verify(difyChatSessionService, never()).createNewForUser(user);
+    }
+
+    @Test
+    void difySessionCreationReturnsNewModeWhenLatestConsulationIsDone() throws Exception {
+        User user = User.builder()
+                .id(12)
+                .userCode("U1001")
+                .userName("张三")
+                .phone("13800000000")
+                .email("zhangsan@example.com")
+                .companyName("北京滴普科技股份有限公司")
+                .build();
+        UserContext.setUser(user);
+
+        Consulation finished = new Consulation();
+        finished.setId(8);
+        finished.setConsulNo("U1001001");
+        finished.setConversationId("conv-001");
+        finished.setUserCode("U1001");
+        finished.setConsulStatus(ConsulStatusEnum.FILL_COMPLETE.getValue());
+        finished.setCurrentQ("done");
+
+        DifyChatSession session = new DifyChatSession();
+        session.setChatSessionId("new-chat-session-001");
+        when(consulationService.getOne(any(), eq(false))).thenReturn(finished);
+        when(difyChatSessionService.createNewForUser(any(User.class))).thenReturn(session);
+
+        mockMvc.perform(post("/dify/session"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.mode").value("NEW"))
+                .andExpect(jsonPath("$.data.chatSessionId").value("new-chat-session-001"))
+                .andExpect(jsonPath("$.data.difyUserId").value("U1001_new-chat-session-001"));
+
+        verify(difyChatSessionService).createNewForUser(user);
     }
 }

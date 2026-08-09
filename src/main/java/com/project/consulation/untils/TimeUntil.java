@@ -3,8 +3,8 @@ package com.project.consulation.untils;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
 
 /**
  * @Author: Ranhong
@@ -14,23 +14,23 @@ import java.time.temporal.ChronoUnit;
  */
 public class TimeUntil {
 
+    private static final ZoneId BEIJING_ZONE = ZoneId.of("Asia/Shanghai");
+    private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     /** 工具方法：获取当前时间 */
     public static String now() {
-        return LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        return LocalDateTime.now(BEIJING_ZONE).format(FORMATTER);
     }
 
     /** 工具方法：获取 N 分钟前的时间 */
     public static String nowMinusMinutes(int minutes) {
-        return LocalDateTime.now().minusMinutes(minutes).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+        return LocalDateTime.now(BEIJING_ZONE).minusMinutes(minutes).format(FORMATTER);
     }
 
 
     public static String calculateTimeDifference(String startTimeStr, String endTimeStr) {
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-
-        LocalDateTime start = LocalDateTime.parse(startTimeStr, formatter);
-        LocalDateTime end = LocalDateTime.parse(endTimeStr, formatter);
+        LocalDateTime start = LocalDateTime.parse(startTimeStr, FORMATTER);
+        LocalDateTime end = LocalDateTime.parse(endTimeStr, FORMATTER);
 
         Duration duration = Duration.between(start, end);
 

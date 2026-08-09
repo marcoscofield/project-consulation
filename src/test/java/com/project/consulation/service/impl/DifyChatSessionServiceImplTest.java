@@ -86,6 +86,28 @@ class DifyChatSessionServiceImplTest {
     }
 
     @Test
+    void createNewForUserAlwaysPersistsFreshSession() {
+        DifyChatSessionServiceImpl service = new DifyChatSessionServiceImpl(difyChatSessionMapper);
+        User user = User.builder()
+                .id(12)
+                .userCode("U1001")
+                .userName("张三")
+                .phone("13800000000")
+                .email("zhangsan@example.com")
+                .companyName("北京滴普科技股份有限公司")
+                .build();
+        when(difyChatSessionMapper.insert(any(DifyChatSession.class))).thenReturn(1);
+
+        DifyChatSession session = service.createNewForUser(user);
+
+        ArgumentCaptor<DifyChatSession> captor = ArgumentCaptor.forClass(DifyChatSession.class);
+        verify(difyChatSessionMapper).insert(captor.capture());
+        assertNotNull(session.getChatSessionId());
+        assertEquals(session.getChatSessionId(), captor.getValue().getChatSessionId());
+        assertEquals("ACTIVE", captor.getValue().getStatus());
+    }
+
+    @Test
     void getByChatSessionIdQueriesActiveSessionOnly() {
         DifyChatSessionServiceImpl service = new DifyChatSessionServiceImpl(difyChatSessionMapper);
         DifyChatSession expected = new DifyChatSession();

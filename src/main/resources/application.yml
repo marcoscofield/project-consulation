@@ -7,8 +7,10 @@ spring:
     name: consulation-management
   profiles:
     active: dev
+  jackson:
+    time-zone: Asia/Shanghai
   datasource:
-    url: jdbc:mysql://150.158.20.118:3306/consulation?allowPublicKeyRetrieval=true&useSSL=false&characterEncoding=utf8&connectTimeout=5000&timezone=Asia/Shanghai
+    url: jdbc:mysql://150.158.20.118:3306/consulation?allowPublicKeyRetrieval=true&useSSL=false&characterEncoding=utf8&connectTimeout=5000&serverTimezone=Asia/Shanghai
     username: root
     password: 123456
     driver-class-name: com.mysql.cj.jdbc.Driver
@@ -22,6 +24,8 @@ spring:
         url-pattern: /druid/*
         login-username: admin
         login-password: admin
+      connection-init-sqls:
+        - "SET time_zone = '+08:00'"
 mybatis-plus:
   base-package: com.project.consulation.mapper
   type-aliases-package: com.project.consulation.domain.vo
@@ -96,7 +100,7 @@ logging:
 
   # 可选：指定日志格式（精简版）
   pattern:
-    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    console: "%d{yyyy-MM-dd HH:mm:ss,Asia/Shanghai} [%thread] %-5level %logger{36} - %msg%n"
 
 login:
   backend: true

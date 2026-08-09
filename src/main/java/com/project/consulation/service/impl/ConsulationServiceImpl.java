@@ -14,6 +14,8 @@ import com.project.consulation.domain.entity.DifyChatSession;
 import com.project.consulation.domain.entity.ReliabilityAnalysis;
 import com.project.consulation.domain.vo.CompanyVo;
 import com.project.consulation.domain.vo.ConsulationVo;
+import com.project.consulation.enums.ConsulStatusEnum;
+import com.project.consulation.enums.ConsulTypeEnum;
 import com.project.consulation.mapper.ConsulNoSeqMapper;
 import com.project.consulation.mapper.ConsulationDetailMapper;
 import com.project.consulation.mapper.ConsulationMapper;
@@ -78,27 +80,42 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
     @Override
     @Transactional(rollbackFor = Exception.class)
     public String insertConsul(Consulation consulation) {
+        log.info("insertConsul 开始: consulation={}", consulation);
         fillConsulationFromChatSession(consulation);
+        log.info("insertConsul 关联会话后: consulation={}", consulation);
         if (StringUtils.isNotBlank(consulation.getConversationId())) {
             Consulation existing = consulationMapper.selectOne(new LambdaQueryWrapper<Consulation>()
                     .eq(Consulation::getConversationId, consulation.getConversationId())
                     .eq(Consulation::getDr, 0)
                     .last("limit 1"));
             if (existing != null) {
+                log.info("insertConsul 命中已有咨询记录: conversationId={}, existing={}",
+                        consulation.getConversationId(), existing);
                 return existing.getConsulNo();
             }
         }
         fillConsulationDefaults(consulation);
         consulation.setConsulNo(generateConsulNo(consulation.getUserCode()));
         consulation.setConsulTime(TimeUntil.now());
+        log.info("insertConsul 准备写入主表: consulation={}", consulation);
         int result = consulationMapper.insert(consulation);
+        log.info("insertConsul 写入主表完成: result={}, consulNo={}, consulation={}",
+                result, consulation.getConsulNo(), consulation);
         return consulation.getConsulNo();
     }
 
     @Override
     public int insertConsulDetail(ConsulationDetail consulationDetail) {
-        fillConsulDetailFromDifyPayload(consulationDetail);
-        return consulationDetailMapper.insert(consulationDetail);
+        log.info("insertConsulDetail 开始: detail={}", consulationDetail);
+        Consulation consulation = fillConsulDetailFromDifyPayload(consulationDetail);
+        log.info("insertConsulDetail 解析 Dify 数据完成: matchedConsulation={}, detail={}",
+                consulation, consulationDetail);
+        int result = consulationDetailMapper.insert(consulationDetail);
+        log.info("insertConsulDetail 写入明细完成: result={}, detail={}", result, consulationDetail);
+        syncConsulationProjectSnapshotFromDetail(consulationDetail, consulation);
+        syncConsulationStatusFromDetail(consulationDetail, consulation);
+        log.info("insertConsulDetail 状态同步流程结束: result={}, detail={}", result, consulationDetail);
+        return result;
     }
 
     @Override
@@ -230,6 +247,7 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
 
     public String generateConsulNo(String userCode) {
         userCode = StringUtils.defaultIfBlank(userCode, "DIFY").trim();
+        log.info("生成咨询编号开始: userCode={}", userCode);
         // 1. 确保该用户的序号记录存在（首次咨询时初始化）
         consulNoSeqMapper.initSeqIfNotExists(userCode);
 
@@ -244,14 +262,17 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
 
         // 4. 格式化：用户编号最多取前5位，不补空格；后接3位序号（001起）。
         String userCodePrefix = userCode.length() > 5 ? userCode.substring(0, 5) : userCode;
-        return String.format("%s%03d", userCodePrefix, seq);
+        String consulNo = String.format("%s%03d", userCodePrefix, seq);
+        log.info("生成咨询编号完成: userCode={}, seq={}, consulNo={}", userCode, seq, consulNo);
+        return consulNo;
     }
 
     private void fillConsulationDefaults(Consulation consulation) {
         consulation.setUserCode(limit(StringUtils.defaultIfBlank(consulation.getUserCode(), "DIFY"), 32));
         consulation.setUserName(limit(StringUtils.defaultIfBlank(consulation.getUserName(), consulation.getUserCode()), 64));
         consulation.setCompanyName(limit(StringUtils.defaultIfBlank(consulation.getCompanyName(), "Dify问答"), 128));
-        consulation.setConsulType(limit(StringUtils.defaultIfBlank(consulation.getConsulType(), "Dify问答"), 64));
+        consulation.setConsulType(limit(StringUtils.defaultIfBlank(consulation.getConsulType(),
+                ConsulTypeEnum.CONSUL_NEED_PURCHASE_EQUIPMENT.getValue()), 64));
         if (consulation.getDr() == null) {
             consulation.setDr(0);
         }
@@ -259,19 +280,27 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
 
     private void fillConsulationFromChatSession(Consulation consulation) {
         if (consulation == null) {
+            log.warn("关联 Dify 会话失败，咨询对象为空");
             return;
         }
         if (StringUtils.isBlank(consulation.getChatSessionId())) {
             if (StringUtils.isNotBlank(consulation.getConversationId()) && !hasOwnerSnapshot(consulation)) {
+                log.warn("Dify 咨询缺少 chatSessionId 且没有业务用户快照: consulation={}", consulation);
                 throw new IllegalArgumentException("chatSessionId 不能为空，Dify 咨询必须关联业务系统用户");
             }
+            log.info("咨询记录无需通过 chatSessionId 补全用户信息: consulation={}", consulation);
             return;
         }
 
+        log.info("根据 chatSessionId 查询 Dify 会话: chatSessionId={}, consulation={}",
+                consulation.getChatSessionId(), consulation);
         DifyChatSession chatSession = difyChatSessionService.getByChatSessionId(consulation.getChatSessionId());
         if (chatSession == null) {
+            log.warn("chatSessionId 无效或已过期: chatSessionId={}, consulation={}",
+                    consulation.getChatSessionId(), consulation);
             throw new IllegalArgumentException("chatSessionId 无效或已过期，无法关联业务系统用户");
         }
+        log.info("根据 chatSessionId 查询 Dify 会话成功: chatSession={}", chatSession);
         if (StringUtils.isBlank(consulation.getUserCode())) {
             consulation.setUserCode(limit(chatSession.getUserCode(), 32));
         }
@@ -288,8 +317,11 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
             consulation.setCompanyName(limit(chatSession.getCompanyName(), 128));
         }
         if (StringUtils.isNotBlank(consulation.getConversationId()) && !hasOwnerSnapshot(consulation)) {
+            log.warn("chatSessionId 对应的业务用户信息不完整: chatSession={}, consulation={}",
+                    chatSession, consulation);
             throw new IllegalArgumentException("chatSessionId 对应的业务用户信息不完整，无法创建 Dify 咨询");
         }
+        log.info("通过 Dify 会话补全咨询用户信息完成: chatSession={}, consulation={}", chatSession, consulation);
     }
 
     private boolean hasOwnerSnapshot(Consulation consulation) {
@@ -299,11 +331,16 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
                 || StringUtils.isNotBlank(consulation.getUserEmail());
     }
 
-    private void fillConsulDetailFromDifyPayload(ConsulationDetail detail) {
+    private Consulation fillConsulDetailFromDifyPayload(ConsulationDetail detail) {
         if (detail == null) {
-            return;
+            log.warn("解析 Dify 明细失败，detail 为空");
+            return null;
         }
-        resolveConsulNoByConversationId(detail);
+        log.info("解析 Dify 明细开始: conversationId={}, userId={}, rawReportRecord={}, rawState={}, rawDecision={}, rawReasoningSummary={}",
+                detail.getConversationId(), detail.getUserId(), detail.getReportRecord(), detail.getState(),
+                detail.getDecision(), detail.getReasoningSummary());
+        Consulation consulation = resolveConsulNoByConversationId(detail);
+        normalizeDifyUserId(detail, consulation);
 
         JsonNode reportRecord = readJson(detail.getReportRecord());
         JsonNode state = readJson(detail.getState());
@@ -403,19 +440,205 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
         if (detail.getDr() == null) {
             detail.setDr(0);
         }
+        log.info("解析 Dify 明细完成: consulNo={}, conversationId={}, questionCode={}, currentQ={}, turnNo={}, flowStatus={}, "
+                        + "answerStatus={}, processingType={}, nextAction={}, customerMessage={}, customerReply={}, displayReply={}, detail={}",
+                detail.getConsulNo(), detail.getConversationId(), detail.getQuestionCode(), detail.getCurrentQ(),
+                detail.getTurnNo(), detail.getFlowStatus(), detail.getAnswerStatus(), detail.getProcessingType(),
+                detail.getNextAction(), detail.getCustomerMessage(), detail.getCustomerReply(), detail.getDisplayReply(), detail);
+        return consulation;
     }
 
-    private void resolveConsulNoByConversationId(ConsulationDetail detail) {
-        if (StringUtils.isBlank(detail.getConversationId())) {
+    private void normalizeDifyUserId(ConsulationDetail detail, Consulation consulation) {
+        if (detail == null || consulation == null || StringUtils.isBlank(detail.getUserId())
+                || StringUtils.isBlank(consulation.getUserCode())) {
             return;
         }
+        String userId = detail.getUserId();
+        if (!StringUtils.startsWith(userId, "business_user_")) {
+            return;
+        }
+        String chatSessionId = StringUtils.substringAfterLast(userId, "_");
+        if (StringUtils.isBlank(chatSessionId) || userId.equals(chatSessionId)) {
+            return;
+        }
+        String normalizedUserId = consulation.getUserCode() + "_" + chatSessionId;
+        detail.setUserId(limit(normalizedUserId, 128));
+        log.info("归一化 Dify user_id: originalUserId={}, normalizedUserId={}, consulation={}",
+                userId, detail.getUserId(), consulation);
+    }
+
+    private Consulation resolveConsulNoByConversationId(ConsulationDetail detail) {
+        if (StringUtils.isBlank(detail.getConversationId())) {
+            log.warn("Dify 明细缺少 conversationId，无法反查咨询主表: detail={}", detail);
+            return null;
+        }
+        log.info("根据 conversationId 反查咨询主表开始: conversationId={}", detail.getConversationId());
         Consulation existing = consulationMapper.selectOne(new LambdaQueryWrapper<Consulation>()
                 .eq(Consulation::getConversationId, detail.getConversationId())
                 .eq(Consulation::getDr, 0)
                 .last("limit 1"));
         if (existing != null && StringUtils.isNotBlank(existing.getConsulNo())) {
             detail.setConsulNo(existing.getConsulNo());
+            log.info("根据 conversationId 反查咨询主表成功: conversationId={}, consulation={}",
+                    detail.getConversationId(), existing);
+        } else {
+            log.warn("根据 conversationId 未找到咨询主表: conversationId={}, detail={}",
+                    detail.getConversationId(), detail);
         }
+        return existing;
+    }
+
+    private void syncConsulationProjectSnapshotFromDetail(ConsulationDetail detail, Consulation consulation) {
+        if (detail == null || !"Q1".equalsIgnoreCase(StringUtils.trimToEmpty(detail.getQuestionCode()))) {
+            log.info("跳过 Q1 项目信息同步: questionCode={}, detail={}",
+                    detail == null ? null : detail.getQuestionCode(), detail);
+            return;
+        }
+
+        Consulation existing = consulation;
+        if (existing == null && StringUtils.isNotBlank(detail.getConsulNo())) {
+            log.info("Q1 项目信息同步，按 consulNo 反查咨询主表: consulNo={}, detail={}", detail.getConsulNo(), detail);
+            existing = consulationMapper.selectOne(new LambdaQueryWrapper<Consulation>()
+                    .eq(Consulation::getConsulNo, detail.getConsulNo())
+                    .eq(Consulation::getDr, 0)
+                    .last("limit 1"));
+        }
+        if (existing == null) {
+            log.warn("Q1 项目信息同步失败，未找到咨询主表: detail={}", detail);
+            return;
+        }
+
+        JsonNode state = readJson(detail.getState());
+        JsonNode confirmedInformation = nodePath(state, "confirmed_information");
+        JsonNode milestones = nodePath(state, "milestones");
+        JsonNode extractedInformation = readJson(detail.getExtractedInformation());
+        JsonNode milestoneSnapshot = readJson(detail.getMilestoneSnapshot());
+
+        boolean changed = false;
+        changed |= setCompanyNameIfPresent(existing, firstNonBlank(
+                textField(confirmedInformation, "company_name", "companyName", "公司名称"),
+                textFromExtractedInformation(extractedInformation, "company_name", "companyName", "公司名称")));
+        changed |= setProjectNameIfPresent(existing, firstNonBlank(
+                textField(confirmedInformation, "project_name", "projectName", "项目名称"),
+                textFromExtractedInformation(extractedInformation, "project_name", "projectName", "项目名称")));
+        changed |= setProjectLocationIfPresent(existing, firstNonBlank(
+                textField(confirmedInformation, "project_location", "projectLocation", "项目所在地", "项目地点"),
+                textFromExtractedInformation(extractedInformation, "project_location", "projectLocation", "项目所在地", "项目地点")));
+        changed |= setProjectStageIfPresent(existing, firstNonBlank(
+                textField(confirmedInformation, "project_stage", "projectStage", "项目阶段"),
+                textField(milestones, "project_stage", "projectStage", "项目阶段"),
+                textField(milestoneSnapshot, "project_stage", "projectStage", "项目阶段"),
+                textFromExtractedInformation(extractedInformation, "project_stage", "projectStage", "项目阶段")));
+
+        String confirmedInformationJson = toJson(confirmedInformation);
+        if (StringUtils.isNotBlank(confirmedInformationJson)) {
+            existing.setConfirmedInformation(confirmedInformationJson);
+            changed = true;
+        }
+        String milestonesJson = toJson(milestones);
+        if (StringUtils.isNotBlank(milestonesJson)) {
+            existing.setMilestones(milestonesJson);
+            changed = true;
+        }
+        changed |= applyDetailProgress(existing, detail);
+
+        if (!changed) {
+            log.info("Q1 项目信息同步跳过，未解析到可回写字段: detail={}", detail);
+            return;
+        }
+
+        int updateResult = consulationMapper.updateById(existing);
+        log.info("Q1 项目信息同步完成: updateResult={}, consulation={}, detail={}",
+                updateResult, existing, detail);
+    }
+
+    private void syncConsulationStatusFromDetail(ConsulationDetail detail, Consulation consulation) {
+        if (detail == null || !"done".equalsIgnoreCase(StringUtils.trimToEmpty(detail.getCurrentQ()))) {
+            log.info("跳过咨询完成状态同步: currentQ={}, detail={}", detail == null ? null : detail.getCurrentQ(), detail);
+            return;
+        }
+        Consulation existing = consulation;
+        if (existing == null && StringUtils.isNotBlank(detail.getConsulNo())) {
+            log.info("current_q=done，按 consulNo 反查咨询主表: consulNo={}, detail={}", detail.getConsulNo(), detail);
+            existing = consulationMapper.selectOne(new LambdaQueryWrapper<Consulation>()
+                    .eq(Consulation::getConsulNo, detail.getConsulNo())
+                    .eq(Consulation::getDr, 0)
+                    .last("limit 1"));
+        }
+        if (existing == null) {
+            log.warn("current_q=done 但未找到可更新的咨询主表: detail={}", detail);
+            return;
+        }
+
+        String beforeStatus = existing.getConsulStatus();
+        log.info("current_q=done，准备同步咨询主表状态: beforeStatus={}, consulationBefore={}, detail={}",
+                beforeStatus, existing, detail);
+        applyDetailProgress(existing, detail);
+        existing.setConsulStatus(ConsulStatusEnum.FILL_COMPLETE.getValue());
+        if (StringUtils.isNotBlank(existing.getConsulTime())) {
+            existing.setCostTime(TimeUntil.calculateTimeDifference(existing.getConsulTime(), TimeUntil.now()));
+        }
+        int updateResult = consulationMapper.updateById(existing);
+        log.info("current_q=done，同步咨询主表状态完成: updateResult={}, beforeStatus={}, afterStatus={}, consulationAfter={}",
+                updateResult, beforeStatus, existing.getConsulStatus(), existing);
+    }
+
+    private boolean applyDetailProgress(Consulation consulation, ConsulationDetail detail) {
+        boolean changed = false;
+        if (StringUtils.isNotBlank(detail.getCurrentQ())) {
+            consulation.setCurrentQ(detail.getCurrentQ());
+            changed = true;
+        }
+        if (StringUtils.isNotBlank(detail.getFlowStatus())) {
+            consulation.setFlowStatus(detail.getFlowStatus());
+            changed = true;
+        }
+        if (detail.getTurnNo() != null) {
+            consulation.setTurnNo(detail.getTurnNo());
+            changed = true;
+        }
+        if (StringUtils.isNotBlank(detail.getCustomerMessage())) {
+            consulation.setLastCustomerMessage(detail.getCustomerMessage());
+            changed = true;
+        }
+        String customerReply = firstNonBlank(detail.getCustomerReply(), detail.getDisplayReply());
+        if (StringUtils.isNotBlank(customerReply)) {
+            consulation.setLastCustomerReply(customerReply);
+            changed = true;
+        }
+        return changed;
+    }
+
+    private boolean setCompanyNameIfPresent(Consulation consulation, String companyName) {
+        if (StringUtils.isBlank(companyName)) {
+            return false;
+        }
+        consulation.setCompanyName(limit(companyName, 128));
+        return true;
+    }
+
+    private boolean setProjectNameIfPresent(Consulation consulation, String projectName) {
+        if (StringUtils.isBlank(projectName)) {
+            return false;
+        }
+        consulation.setProjectName(limit(projectName, 128));
+        return true;
+    }
+
+    private boolean setProjectLocationIfPresent(Consulation consulation, String projectLocation) {
+        if (StringUtils.isBlank(projectLocation)) {
+            return false;
+        }
+        consulation.setProjectLocation(limit(projectLocation, 255));
+        return true;
+    }
+
+    private boolean setProjectStageIfPresent(Consulation consulation, String projectStage) {
+        if (StringUtils.isBlank(projectStage)) {
+            return false;
+        }
+        consulation.setProjectStage(limit(projectStage, 64));
+        return true;
     }
 
     private JsonNode readJson(String json) {
@@ -424,7 +647,8 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
         }
         try {
             return objectMapper.readTree(json);
-        } catch (JsonProcessingException ignored) {
+        } catch (JsonProcessingException e) {
+            log.warn("Dify JSON 解析失败: json={}", json, e);
             return null;
         }
     }
@@ -471,6 +695,44 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
             }
         }
         return null;
+    }
+
+    private String textFromExtractedInformation(JsonNode extractedInformation, String... keys) {
+        String directValue = textField(extractedInformation, keys);
+        if (StringUtils.isNotBlank(directValue)) {
+            return directValue;
+        }
+        if (extractedInformation == null || extractedInformation.isNull()) {
+            return null;
+        }
+
+        JsonNode items = extractedInformation.isArray() ? extractedInformation : extractedInformation.get("items");
+        if (items == null || !items.isArray()) {
+            return null;
+        }
+        for (JsonNode item : items) {
+            String key = textField(item, "key", "name", "field");
+            if (!matchesAnyKey(key, keys)) {
+                continue;
+            }
+            String value = textField(item, "value", "text");
+            if (StringUtils.isNotBlank(value)) {
+                return value;
+            }
+        }
+        return null;
+    }
+
+    private boolean matchesAnyKey(String actual, String... expectedKeys) {
+        if (StringUtils.isBlank(actual)) {
+            return false;
+        }
+        for (String expectedKey : expectedKeys) {
+            if (StringUtils.equalsIgnoreCase(StringUtils.trim(actual), StringUtils.trim(expectedKey))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private String nodeToText(JsonNode value) {

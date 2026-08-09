@@ -3,6 +3,8 @@ package com.project.consulation.service.impl;
 import com.project.consulation.domain.entity.Consulation;
 import com.project.consulation.domain.entity.ConsulationDetail;
 import com.project.consulation.domain.entity.DifyChatSession;
+import com.project.consulation.enums.ConsulStatusEnum;
+import com.project.consulation.enums.ConsulTypeEnum;
 import com.project.consulation.mapper.ConsulNoSeqMapper;
 import com.project.consulation.mapper.ConsulationDetailMapper;
 import com.project.consulation.mapper.ConsulationMapper;
@@ -111,6 +113,30 @@ class ConsulationServiceImplTest {
     }
 
     @Test
+    void insertConsulDefaultsConsulTypeToEnumTypeOne() {
+        DifyChatSession session = new DifyChatSession();
+        session.setChatSessionId("chat-session-001");
+        session.setUserCode("U9001");
+        session.setUserName("李四");
+        session.setCompanyName("上海示例科技有限公司");
+
+        when(consulationMapper.selectOne(any())).thenReturn(null);
+        when(difyChatSessionService.getByChatSessionId("chat-session-001")).thenReturn(session);
+        when(consulNoSeqMapper.getSeqValue("U9001")).thenReturn(1);
+        when(consulationMapper.insert(any(Consulation.class))).thenReturn(1);
+
+        Consulation request = new Consulation();
+        request.setConversationId("conv-001");
+        request.setChatSessionId("chat-session-001");
+
+        service.insertConsul(request);
+
+        ArgumentCaptor<Consulation> captor = ArgumentCaptor.forClass(Consulation.class);
+        verify(consulationMapper).insert(captor.capture());
+        assertEquals(ConsulTypeEnum.CONSUL_NEED_PURCHASE_EQUIPMENT.getValue(), captor.getValue().getConsulType());
+    }
+
+    @Test
     void insertConsulRejectsInvalidChatSessionIdBeforeCreatingFallbackDifyRecord() {
         lenient().when(consulationMapper.selectOne(any())).thenReturn(null);
         lenient().when(consulNoSeqMapper.getSeqValue("DIFY")).thenReturn(1);
@@ -197,5 +223,109 @@ class ConsulationServiceImplTest {
         assertEquals("Q3", saved.getQuestion());
         assertEquals("投资计划已经落实了", saved.getAnswer());
         assertEquals(0, saved.getDr());
+    }
+
+    @Test
+    void insertConsulDetailNormalizesLegacyBusinessUserIdWithConsulationUserCode() {
+        Consulation existing = new Consulation();
+        existing.setConsulNo("REAL001");
+        existing.setUserCode("U9001");
+        when(consulationMapper.selectOne(any())).thenReturn(existing);
+        when(consulationDetailMapper.insert(any(ConsulationDetail.class))).thenReturn(1);
+
+        ConsulationDetail detail = ConsulationDetail.builder()
+                .conversationId("conv-001")
+                .userId("business_user_2_3e6650de9b6146b1974e49feb98d1028")
+                .reportRecord("{\"question_code\":\"Q2\"}")
+                .build();
+
+        service.insertConsulDetail(detail);
+
+        ArgumentCaptor<ConsulationDetail> detailCaptor = ArgumentCaptor.forClass(ConsulationDetail.class);
+        verify(consulationDetailMapper).insert(detailCaptor.capture());
+        assertEquals("U9001_3e6650de9b6146b1974e49feb98d1028", detailCaptor.getValue().getUserId());
+    }
+
+    @Test
+    void insertConsulDetailMarksConsulationCompleteWhenCurrentQIsDone() {
+        Consulation existing = new Consulation();
+        existing.setId(16);
+        existing.setConsulNo("REAL001");
+        existing.setConversationId("conv-001");
+        existing.setConsulStatus(ConsulStatusEnum.RUNNING.getValue());
+        existing.setConsulTime("2026-07-07 10:00:00");
+        when(consulationMapper.selectOne(any())).thenReturn(existing);
+        when(consulationDetailMapper.insert(any(ConsulationDetail.class))).thenReturn(1);
+        when(consulationMapper.updateById(any(Consulation.class))).thenReturn(1);
+
+        ConsulationDetail detail = ConsulationDetail.builder()
+                .conversationId("conv-001")
+                .customerMessage("已经全部确认")
+                .customerReply("本次问答已完成")
+                .state("{\"current_q\":\"done\",\"flow_status\":\"finished\",\"turn_no\":8}")
+                .build();
+
+        int result = service.insertConsulDetail(detail);
+
+        ArgumentCaptor<Consulation> consulationCaptor = ArgumentCaptor.forClass(Consulation.class);
+        verify(consulationMapper).updateById(consulationCaptor.capture());
+        Consulation updated = consulationCaptor.getValue();
+
+        assertEquals(1, result);
+        assertEquals("REAL001", detail.getConsulNo());
+        assertEquals("done", updated.getCurrentQ());
+        assertEquals("finished", updated.getFlowStatus());
+        assertEquals(Integer.valueOf(8), updated.getTurnNo());
+        assertEquals("已经全部确认", updated.getLastCustomerMessage());
+        assertEquals("本次问答已完成", updated.getLastCustomerReply());
+        assertEquals(ConsulStatusEnum.FILL_COMPLETE.getValue(), updated.getConsulStatus());
+    }
+
+    @Test
+    void insertConsulDetailUpdatesConsulationProjectSnapshotAfterQuestionOne() {
+        Consulation existing = new Consulation();
+        existing.setId(16);
+        existing.setConsulNo("REAL001");
+        existing.setConversationId("conv-001");
+        existing.setConsulStatus(ConsulStatusEnum.RUNNING.getValue());
+        when(consulationMapper.selectOne(any())).thenReturn(existing);
+        when(consulationDetailMapper.insert(any(ConsulationDetail.class))).thenReturn(1);
+        when(consulationMapper.updateById(any(Consulation.class))).thenReturn(1);
+
+        ConsulationDetail detail = ConsulationDetail.builder()
+                .conversationId("conv-001")
+                .customerMessage("公司是北京滴普科技股份有限公司，项目是一体化工业加工项目，地点成都")
+                .customerReply("收到，已记录项目基本信息")
+                .reportRecord("{\"question_code\":\"Q1\",\"turn_no\":1,\"answer_status\":\"有效\","
+                        + "\"extracted_information\":{\"items\":["
+                        + "{\"key\":\"company_name\",\"value\":\"北京滴普科技股份有限公司\"},"
+                        + "{\"key\":\"project_name\",\"value\":\"一体化工业加工项目\"},"
+                        + "{\"key\":\"project_location\",\"value\":\"成都\"}]},"
+                        + "\"milestone_snapshot\":{\"project_stage\":\"\"}}")
+                .state("{\"current_q\":\"Q2\",\"flow_status\":\"active\",\"turn_no\":1,"
+                        + "\"confirmed_information\":{\"company_name\":\"北京滴普科技股份有限公司\","
+                        + "\"project_name\":\"一体化工业加工项目\",\"project_location\":\"成都\",\"project_stage\":\"可研阶段\"},"
+                        + "\"milestones\":{\"project_stage\":\"可研阶段\"}}")
+                .build();
+
+        int result = service.insertConsulDetail(detail);
+
+        ArgumentCaptor<Consulation> consulationCaptor = ArgumentCaptor.forClass(Consulation.class);
+        verify(consulationMapper).updateById(consulationCaptor.capture());
+        Consulation updated = consulationCaptor.getValue();
+
+        assertEquals(1, result);
+        assertEquals("REAL001", detail.getConsulNo());
+        assertEquals("北京滴普科技股份有限公司", updated.getCompanyName());
+        assertEquals("一体化工业加工项目", updated.getProjectName());
+        assertEquals("成都", updated.getProjectLocation());
+        assertEquals("可研阶段", updated.getProjectStage());
+        assertEquals("Q2", updated.getCurrentQ());
+        assertEquals("active", updated.getFlowStatus());
+        assertEquals(Integer.valueOf(1), updated.getTurnNo());
+        assertEquals("公司是北京滴普科技股份有限公司，项目是一体化工业加工项目，地点成都", updated.getLastCustomerMessage());
+        assertEquals("收到，已记录项目基本信息", updated.getLastCustomerReply());
+        assertTrue(updated.getConfirmedInformation().contains("\"project_name\":\"一体化工业加工项目\""));
+        assertTrue(updated.getMilestones().contains("\"project_stage\":\"可研阶段\""));
     }
 }

@@ -78,33 +78,3 @@ CREATE TABLE IF NOT EXISTS `dify_chat_session`
   COLLATE = utf8mb4_unicode_ci
   COMMENT = 'Dify iframe 聊天会话与业务用户映射表';
 
-CREATE TABLE IF NOT EXISTS `dify_report`
-(
-    `id`                BIGINT       NOT NULL AUTO_INCREMENT COMMENT 'Dify 报告主键',
-    `conversation_id`   VARCHAR(128) NOT NULL COMMENT 'Dify 会话 ID',
-    `user_id`           VARCHAR(128) NOT NULL COMMENT 'Dify 用户 ID',
-    `consul_no`         VARCHAR(32)  NOT NULL COMMENT '后端咨询编号',
-    `customer_message`  LONGTEXT     NULL COMMENT '客户本轮输入内容',
-    `customer_reply`    LONGTEXT     NULL COMMENT 'LLM 面向客户的回复内容',
-    `display_reply`     LONGTEXT     NULL COMMENT 'LLM 最终展示给客户的回复内容',
-    `report_record`     LONGTEXT     NULL COMMENT 'LLM 输出的本轮报告记录 JSON',
-    `state`             LONGTEXT     NULL COMMENT 'LLM 输出的完整状态 JSON',
-    `reasoning_summary` LONGTEXT     NULL COMMENT 'LLM 输出的推理摘要 JSON',
-    `decision`          LONGTEXT     NULL COMMENT 'LLM 输出的决策 JSON',
-    `flow_status`       VARCHAR(64)  NULL COMMENT '当前工作流状态',
-    `current_q`         VARCHAR(32)  NULL COMMENT '当前问题编号',
-    `create_time`       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    PRIMARY KEY (`id`),
-    KEY `idx_dify_report_conversation` (`conversation_id`, `id`),
-    KEY `idx_dify_report_consul_no` (`consul_no`),
-    KEY `idx_dify_report_user` (`user_id`),
-    KEY `idx_dify_report_status_q` (`flow_status`, `current_q`)
-) ENGINE = InnoDB
-  DEFAULT CHARSET = utf8mb4
-  COLLATE = utf8mb4_unicode_ci
-  COMMENT = 'Dify 工作流每轮问答报告快照表';
-
--- If dify_report was created before customer_reply/display_reply were added, execute the two ADD COLUMN statements below manually.
--- ALTER TABLE `dify_report`
---     ADD COLUMN `customer_reply` LONGTEXT NULL COMMENT 'LLM 面向客户的回复内容' AFTER `customer_message`,
---     ADD COLUMN `display_reply` LONGTEXT NULL COMMENT 'LLM 最终展示给客户的回复内容' AFTER `customer_reply`;
