@@ -6,8 +6,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.project.consulation.common.Result;
 import com.project.consulation.config.IgnoreAuth;
 import com.project.consulation.config.UserContext;
+import com.project.consulation.domain.dto.ConsulationDetailSaveRequest;
 import com.project.consulation.domain.entity.Consulation;
-import com.project.consulation.domain.entity.ConsulationDetail;
 import com.project.consulation.domain.entity.DifyChatSession;
 import com.project.consulation.domain.entity.ReliabilityAnalysis;
 import com.project.consulation.domain.entity.User;
@@ -105,10 +105,10 @@ public class ConsulationController {
     @ApiOperation("新增咨询记录详情")
     @PostMapping({"/consul/add/detail", "/dify/report/save-lead-turn"})
     @IgnoreAuth
-    public int insertConsulDetail(@RequestBody ConsulationDetail consulationDetail){
-        log.info("新增咨询明细请求: detail={}", consulationDetail);
-        int result = consulationService.insertConsulDetail(consulationDetail);
-        log.info("新增咨询明细完成: result={}, detail={}", result, consulationDetail);
+    public int insertConsulDetail(@RequestBody ConsulationDetailSaveRequest request){
+        log.info("新增咨询明细请求: request={}", request);
+        int result = consulationService.insertConsulDetail(request);
+        log.info("新增咨询明细完成: result={}, request={}", result, request);
         return result;
     }
 

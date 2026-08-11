@@ -73,49 +73,6 @@ public class ConsulationDetail {
     @JsonAlias("customerReply")
     private String customerReply;
 
-    /** LLM 最终展示给客户的回复内容。 */
-    @JsonProperty("display_reply")
-    @JsonAlias("displayReply")
-    private String displayReply;
-
-    /** report_record.customer_message_summary，客户本轮输入摘要。 */
-    @JsonProperty("customer_message_summary")
-    @JsonAlias("customerMessageSummary")
-    private String customerMessageSummary;
-
-    /** report_record.answer_status，模型判定本轮回答是否有效。 */
-    @JsonProperty("answer_status")
-    @JsonAlias("answerStatus")
-    private String answerStatus;
-
-    /** report_record.processing_type，模型对本轮回答的处理方式。 */
-    @JsonProperty("processing_type")
-    @JsonAlias("processingType")
-    private String processingType;
-
-    /** report_record.next_action，下一步动作。 */
-    @JsonProperty("next_action")
-    @JsonAlias("nextAction")
-    private String nextAction;
-
-    /** report_record.extracted_information 原始 JSON。 */
-    @JsonProperty("extracted_information")
-    @JsonAlias("extractedInformation")
-    @JsonDeserialize(using = JsonTextDeserializer.class)
-    private String extractedInformation;
-
-    /** report_record.milestone_snapshot 原始 JSON。 */
-    @JsonProperty("milestone_snapshot")
-    @JsonAlias("milestoneSnapshot")
-    @JsonDeserialize(using = JsonTextDeserializer.class)
-    private String milestoneSnapshot;
-
-    /** LLM 输出的本轮报告记录对象，按原始 JSON 保存。 */
-    @JsonProperty("report_record")
-    @JsonAlias("reportRecord")
-    @JsonDeserialize(using = JsonTextDeserializer.class)
-    private String reportRecord;
-
     /** LLM 输出的完整状态对象，按原始 JSON 保存。 */
     @JsonDeserialize(using = JsonTextDeserializer.class)
     private String state;
@@ -126,24 +83,7 @@ public class ConsulationDetail {
     @JsonDeserialize(using = JsonTextDeserializer.class)
     private String reasoningSummary;
 
-    /** LLM 输出的动作决策对象，按原始 JSON 保存。 */
-    @JsonDeserialize(using = JsonTextDeserializer.class)
-    private String decision;
-
-    /** report_record.retry_count，本轮重试或澄清次数。 */
-    @JsonProperty("retry_count")
-    @JsonAlias("retryCount")
-    private Integer retryCount;
-
-    /** report_record.skipped，是否跳过本轮记录。 */
-    private String skipped;
-
-    /** report_record.skip_reason，跳过原因。 */
-    @JsonProperty("skip_reason")
-    @JsonAlias("skipReason")
-    private String skipReason;
-
-    /** 兼容旧 B 端：咨询问题，Dify 场景下默认取 questionCode。 */
+    /** 兼容旧 B 端：咨询问题；Dify 场景下通常为空，展示时通过 questionCode 关联 consulation_question。 */
     @JsonProperty("question")
     private String question;
 
@@ -156,12 +96,12 @@ public class ConsulationDetail {
     @JsonDeserialize(using = JsonTextDeserializer.class)
     private String advice;
 
-    /** 兼容旧 B 端：是否通过，Dify 场景下由 answerStatus 归一化为通过/不通过。 */
+    /** 兼容旧 B 端：是否通过，Dify 场景下由 DTO 入参中的 answer_status 或状态机信号归一化。 */
     @JsonProperty("is_pass")
     @JsonAlias("isPass")
     private String isPass;
 
-    /** 兼容旧 B 端：是否多次回答，Dify 场景下由 retryCount 归一化为是/否。 */
+    /** 兼容旧 B 端：是否多次回答，Dify 场景下由 DTO 入参中的 retry_count 或状态机澄清次数归一化。 */
     @JsonProperty("is_second_answer")
     @JsonAlias("isSecondAnswer")
     private String isSecondAnswer;

@@ -3,11 +3,10 @@ package com.project.consulation.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.project.consulation.domain.dto.ConsulationDetailSaveRequest;
 import com.project.consulation.domain.entity.Consulation;
-import com.project.consulation.domain.entity.ConsulationDetail;
 import com.project.consulation.domain.entity.ReliabilityAnalysis;
 import com.project.consulation.domain.vo.CompanyVo;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
@@ -48,10 +47,10 @@ public interface ConsulationService extends IService<Consulation> {
 
     /**
      * 新增咨询记录详情
-     * @param consulationDetail
+     * @param request
      * @return
      */
-    public int insertConsulDetail(ConsulationDetail consulationDetail);
+    public int insertConsulDetail(ConsulationDetailSaveRequest request);
 
     /**
      * 获取咨询详情

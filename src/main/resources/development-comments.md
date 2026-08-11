@@ -17,13 +17,13 @@
 
 ## 核心流程
 
-1. 用户注册：`UserController.register` 接收 `UserDto`，`UserServiceImpl.register` 校验手机号和 openId 唯一性，使用 `user_sequence_generator` 生成 `userCode`，写入 `user` 表并签发 JWT。
+1. 用户注册：`UserController.register` 接收 `UserDto`，`UserServiceImpl.register` 校验手机号和 openId 唯一性，使用 `user_sequence_generator` 按日期递增生成 `UyyMMdd000001` 格式 `userCode`，写入 `user` 表并签发 JWT。
 2. 用户登录：手机号登录先校验短信验证码，也可通过 `login.backend=true` 开启 `88888888` 后门验证码；微信登录按 openId 查询用户。
 3. 接口鉴权：`JwtAuthInterceptor` 拦截所有请求，跳过 `@IgnoreAuth`，验证 `Authorization: Bearer ...`，并将用户信息写入 `UserContext`。
-4. 咨询创建：`ConsulationServiceImpl.insertConsul` 通过 `consul_no_seq` 按用户递增生成咨询编号，写入 `consulation`；Dify 场景下由 `conversation_id` 幂等创建或复用同一条咨询主记录。
+4. 咨询创建：`ConsulationServiceImpl.insertConsul` 通过 `consul_no_seq` 按日期递增生成 `CyyyyMMdd000001` 格式咨询编号，写入 `consulation`；Dify 场景下由 `conversation_id` 幂等创建或复用同一条咨询主记录。
 5. 咨询问答：Coze 或前端仍可调用 `ConsulationController.insertConsulDetail` 写入 `consulation_detail`；Dify 场景由保存接口在每轮大模型回复后自动插入明细，并保留兼容旧 B 端的 `question`、`answer`、`advice`、`is_pass`、`is_second_answer` 字段。
 6. 可靠度分析：`ReliabilityAnalysis.detail` 可能是普通文本，也可能是 markdown 代码块包裹的 JSON，详情查询时会尝试解析 JSON。
-7. Dify 明细保存：Dify HTTP 节点调用 `POST /consulation-management/dify/report/save-lead-turn`，该入口与 `POST /consulation-management/consul/add/detail` 共用 `ConsulationDetail` 保存逻辑。后端先按 `conversation_id` 查找 `consulation`，再把本轮 `report_record` 拆成可查询字段写入 `consulation_detail`；当解析出的 `current_q` 为 `done` 时，同步把 `consulation.consul_status` 更新为 `填写完毕`。
+7. Dify 明细保存：Dify HTTP 节点调用 `POST /consulation-management/dify/report/save-lead-turn`，该入口与 `POST /consulation-management/consul/add/detail` 共用 `ConsulationDetail` 保存逻辑。后端先按 `conversation_id` 查找 `consulation`，再把状态机合并节点输出的 `customer_reply`、`reasoning_summary`、`state_json` 归一保存到 `consulation_detail`；当解析出的 `current_q` 为 `done` 或 `DONE` 时，同步把 `consulation.consul_status` 更新为 `填写完毕`。
 8. B 端管理：后台账号走 `account` 表登录，JWT role 为 `manager`；用户和咨询列表按公司维度分页查询。
 
 ## 实体到表映射
@@ -46,11 +46,12 @@
 - 时间字段在 Java 实体中多数为 `String`，项目工具类统一格式是 `yyyy-MM-dd HH:mm:ss`，DDL 使用 `DATETIME`，MySQL 可直接接收该字符串格式。
 - 验证码表使用手机号或邮箱唯一键，配合 XML 中 `ON DUPLICATE KEY UPDATE` 保留最新验证码。
 - 发送限流表不设置手机号或邮箱唯一键，保留一分钟内多条发送记录，才能让次数统计生效。
-- `consul_no_seq.user_code` 是咨询编号序列表主键；旧脚本中的 `seq_date` 与当前 Mapper XML 不一致，已按当前代码改为 `user_code`。
+- `user_sequence_generator.seq_name` 是用户编号日期序列表主键，格式为 `yyMMdd`；用户编号格式为 `UyyMMdd000001`，同一天后 6 位流水号递增，第二天重新从 `000001` 开始。
+- `consul_no_seq.seq_date` 是咨询编号日期序列表主键，格式为 `yyyyMMdd`；同一天的后 6 位流水号递增，第二天重新从 `000001` 开始。
 - 业务代码主要使用逻辑关联字段，没有显式外键；新 DDL 也不强加外键，避免影响现有软删除和历史数据写入方式。
-- Dify 明细保存接口会拆解 `report_record` 中的 `question_code`、`turn_no`、`answer_status`、`processing_type`、`next_action`、`customer_message_summary` 等字段写入 `consulation_detail`，同时保留 `report_record`、`state`、`reasoning_summary`、`decision` 原始 JSON 文本。
+- Dify 明细保存接口的推荐请求体为：`consulNo`、`conversation_id`、`user_id`、`customer_message`、`customer_reply`、`reasoning_summary`、`state_json`。其中 `state_json` 来自状态机合并节点输出，后端会写入 `state` 列，并从中派生 `question_code`、`current_q`、`turn_no`、`flow_status`、`is_pass`、`is_second_answer`，同时同步 `consulation` 主表的项目快照与最近一轮回复。
 - `consulation.conversation_id` 是 Dify 会话幂等键：不存在时创建新的 `consul_no`，存在时复用原 `consul_no`，保证 B 端同一个问答流程只看到一条咨询主记录。
-- 已有数据库需要执行 `src/main/resources/dify-report-ddl.sql` 增量补齐 Dify 主表和明细表字段；`mysql-ddl.sql` 是全量重建脚本，包含 `DROP TABLE`。
+- 当前未上线环境可以直接执行 `src/main/resources/mysql-ddl.sql` 或 `src/main/resources/dify-report-ddl.sql` 的 create-only 版本初始化数据库；后续如果已上线，再单独维护增量 `ALTER` 脚本。
 
 ## 维护注意点
 

@@ -7,6 +7,12 @@ import org.apache.ibatis.annotations.Param;
 public interface UserSequenceGeneratorMapper {
 
     /**
+     * 初始化序列（如果不存在）
+     * @param seqName
+     */
+    void initSeqIfNotExists(@Param("seqName") String seqName);
+
+    /**
      * 自增序列
      * @param seqName
      */

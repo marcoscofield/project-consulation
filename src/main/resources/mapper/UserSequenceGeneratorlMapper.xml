@@ -4,6 +4,11 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.project.consulation.mapper.UserSequenceGeneratorMapper">
 
+    <insert id="initSeqIfNotExists">
+        INSERT IGNORE INTO user_sequence_generator (seq_name, seq_value)
+        VALUES (#{seqName}, 0)
+    </insert>
+
     <update id="incrementSeqValue">
         UPDATE user_sequence_generator
         SET seq_value = seq_value + 1

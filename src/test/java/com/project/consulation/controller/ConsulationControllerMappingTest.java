@@ -3,8 +3,8 @@ package com.project.consulation.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.project.consulation.config.GlobalExceptionHandler;
 import com.project.consulation.config.UserContext;
+import com.project.consulation.domain.dto.ConsulationDetailSaveRequest;
 import com.project.consulation.domain.entity.Consulation;
-import com.project.consulation.domain.entity.ConsulationDetail;
 import com.project.consulation.domain.entity.DifyChatSession;
 import com.project.consulation.domain.entity.User;
 import com.project.consulation.enums.ConsulStatusEnum;
@@ -62,7 +62,8 @@ class ConsulationControllerMappingTest {
 
     @Test
     void difySaveLeadTurnIsHandledByConsulationController() throws Exception {
-        when(consulationService.insertConsulDetail(any(ConsulationDetail.class))).thenReturn(1);
+        when(consulationService.insertConsulDetail(any(ConsulationDetailSaveRequest.class))).thenReturn(1);
+        String stateJson = "{\"turn_no\":1,\"current_q\":\"Q2\",\"flow_status\":\"active\"}";
 
         mockMvc.perform(post("/dify/report/save-lead-turn")
                         .contentType("application/json")
@@ -70,14 +71,28 @@ class ConsulationControllerMappingTest {
                                 .put("conversation_id", "conv-001")
                                 .put("user_id", "user-001")
                                 .put("customer_message", "hello")
-                                .put("flow_status", "collecting")
-                                .put("current_q", "Q1"))))
+                                .put("customer_reply", "请问当前交流主要用于可研阶段，还是项目实施阶段？")
+                                .put("reasoning_summary", "Q1核心字段完整，可进入Q2。")
+                                .put("state_json", stateJson))))
                 .andExpect(status().isOk());
 
-        ArgumentCaptor<ConsulationDetail> captor = ArgumentCaptor.forClass(ConsulationDetail.class);
+        ArgumentCaptor<ConsulationDetailSaveRequest> captor = ArgumentCaptor.forClass(ConsulationDetailSaveRequest.class);
         verify(consulationService).insertConsulDetail(captor.capture());
         assertEquals("conv-001", captor.getValue().getConversationId());
-        assertEquals("Q1", captor.getValue().getCurrentQ());
+        assertEquals(stateJson, captor.getValue().getStateJson());
+        assertEquals("请问当前交流主要用于可研阶段，还是项目实施阶段？", captor.getValue().getCustomerReply());
+        assertEquals("Q1核心字段完整，可进入Q2。", captor.getValue().getReasoningSummary());
+    }
+
+    @Test
+    void consulAddDetailReturnsBadRequestWhenBodyIsArray() throws Exception {
+        mockMvc.perform(post("/consul/add/detail")
+                        .contentType("application/json")
+                        .content("[]"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value(400))
+                .andExpect(jsonPath("$.message").value("请求体 JSON 格式错误，请传入一个 JSON 对象"));
     }
 
     @Test

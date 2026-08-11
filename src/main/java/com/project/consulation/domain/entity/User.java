@@ -26,7 +26,7 @@ public class User implements Serializable {
     @TableId(type = IdType.AUTO)
     private Integer id;
 
-    /** 业务用户编号，由 user_sequence_generator 递增生成。 */
+    /** 业务用户编号，由 U + yyMMdd + 6 位当日递增流水号生成，例如 U260811000001。 */
     private String userCode;
 
     /** 用户姓名。 */

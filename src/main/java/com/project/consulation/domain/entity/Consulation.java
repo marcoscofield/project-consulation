@@ -23,7 +23,7 @@ public class Consulation {
     @TableId(type = IdType.AUTO)
     private Integer id;
 
-    /** 咨询编号，由用户编号和用户维度流水号拼接生成，例如 10001001。 */
+    /** 咨询编号，由 C + yyyyMMdd + 6 位递增流水号拼接生成，例如 C20250929000001。 */
     private String consulNo;
 
     /** Dify 会话 ID，用于保证同一会话只创建一条咨询主记录。 */

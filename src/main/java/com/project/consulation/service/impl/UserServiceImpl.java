@@ -25,6 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
@@ -290,10 +291,15 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
 
     private String generateNextUserCode() {
-        // 乐观锁方式：先更新再查询，或直接用数据库原子操作
-        userSequenceGeneratorMapper.incrementSeqValue("user_code");
-        Integer nextValue = userSequenceGeneratorMapper.getSeqValue("user_code");
-        return String.valueOf(nextValue);
+        String seqDate = LocalDate.now().format(DateTimeFormatter.ofPattern("yyMMdd"));
+        // 按日期维护序列：当天首次注册时初始化，随后原子递增。
+        userSequenceGeneratorMapper.initSeqIfNotExists(seqDate);
+        userSequenceGeneratorMapper.incrementSeqValue(seqDate);
+        Integer nextValue = userSequenceGeneratorMapper.getSeqValue(seqDate);
+        if (nextValue == null) {
+            throw new RuntimeException("Failed to generate user code for date: " + seqDate);
+        }
+        return String.format("U%s%06d", seqDate, nextValue);
     }
 
     private String claimString(Map<String, Claim> claims, String key) {

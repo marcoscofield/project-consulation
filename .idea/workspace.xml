@@ -4,25 +4,30 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="52f45fc6-c48f-4839-af9c-5be42d211b76" name="更改" comment="更改">
+    <list default="true" id="52f45fc6-c48f-4839-af9c-5be42d211b76" name="更改" comment="更改1">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/readme.md" beforeDir="false" afterPath="$PROJECT_DIR$/readme.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/config/GlobalExceptionHandler.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/project/consulation/config/GlobalExceptionHandler.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/controller/ConsulationController.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/project/consulation/controller/ConsulationController.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/domain/dto/DifyReportSaveRequest.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/domain/entity/DifyReport.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/mapper/DifyReportMapper.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/service/DifyChatSessionService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/project/consulation/service/DifyChatSessionService.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/service/DifyReportService.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/domain/entity/ConsulNoSeq.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/project/consulation/domain/entity/ConsulNoSeq.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/domain/entity/Consulation.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/project/consulation/domain/entity/Consulation.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/domain/entity/ConsulationDetail.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/project/consulation/domain/entity/ConsulationDetail.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/domain/entity/User.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/project/consulation/domain/entity/User.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/mapper/ConsulNoSeqMapper.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/project/consulation/mapper/ConsulNoSeqMapper.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/mapper/UserSequenceGeneratorMapper.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/project/consulation/mapper/UserSequenceGeneratorMapper.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/service/ConsulationService.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/project/consulation/service/ConsulationService.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/service/impl/ConsulationServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/project/consulation/service/impl/ConsulationServiceImpl.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/service/impl/DifyChatSessionServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/project/consulation/service/impl/DifyChatSessionServiceImpl.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/service/impl/DifyReportServiceImpl.java" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/untils/TimeUntil.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/project/consulation/untils/TimeUntil.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/main/resources/application.yml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/application.yml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/java/com/project/consulation/service/impl/UserServiceImpl.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/java/com/project/consulation/service/impl/UserServiceImpl.java" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/resources/development-comments.md" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/development-comments.md" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/main/resources/dify-report-ddl.sql" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/dify-report-ddl.sql" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/mapper/ConsulNoSeqMapper.xml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/mapper/ConsulNoSeqMapper.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/mapper/ConsulationDetailMapper.xml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/mapper/ConsulationDetailMapper.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/mapper/UserSequenceGeneratorlMapper.xml" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/mapper/UserSequenceGeneratorlMapper.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/main/resources/mysql-ddl.sql" beforeDir="false" afterPath="$PROJECT_DIR$/src/main/resources/mysql-ddl.sql" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/test/java/com/project/consulation/controller/ConsulationControllerMappingTest.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/java/com/project/consulation/controller/ConsulationControllerMappingTest.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/test/java/com/project/consulation/domain/entity/ConsulationDetailJsonTest.java" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/src/test/java/com/project/consulation/service/impl/ConsulationServiceImplTest.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/java/com/project/consulation/service/impl/ConsulationServiceImplTest.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/test/java/com/project/consulation/service/impl/DifyChatSessionServiceImplTest.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/java/com/project/consulation/service/impl/DifyChatSessionServiceImplTest.java" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/test/java/com/project/consulation/service/impl/DifyReportServiceImplTest.java" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/test/java/com/project/consulation/service/impl/UserServiceImplTokenClaimsTest.java" beforeDir="false" afterPath="$PROJECT_DIR$/src/test/java/com/project/consulation/service/impl/UserServiceImplTokenClaimsTest.java" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -58,30 +63,31 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;Maven.consulation-management [install].executor&quot;: &quot;Run&quot;,
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;RequestMappingsPanelOrder0&quot;: &quot;0&quot;,
-    &quot;RequestMappingsPanelOrder1&quot;: &quot;1&quot;,
-    &quot;RequestMappingsPanelWidth0&quot;: &quot;75&quot;,
-    &quot;RequestMappingsPanelWidth1&quot;: &quot;75&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
-    &quot;Spring Boot.StartupApplication.executor&quot;: &quot;Debug&quot;,
-    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;agent-develop&quot;,
-    &quot;kotlin-language-version-configured&quot;: &quot;true&quot;,
-    &quot;last_opened_file_path&quot;: &quot;/Users/ethan/Documents/Develop/WorkSpace/Java/WorkSpace/独立项目/project-consulation&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;preferences.editor&quot;,
-    &quot;vue.rearranger.settings.migration&quot;: &quot;true&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "Maven.consulation-management [install].executor": "Run",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RequestMappingsPanelOrder0": "0",
+    "RequestMappingsPanelOrder1": "1",
+    "RequestMappingsPanelWidth0": "75",
+    "RequestMappingsPanelWidth1": "75",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "Spring Boot.StartupApplication.executor": "Debug",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "git-widget-placeholder": "agent-develop",
+    "git.auto.fetch.suggestion.counter": "1",
+    "kotlin-language-version-configured": "true",
+    "last_opened_file_path": "/Users/ethan/Documents/Develop/WorkSpace/Java/WorkSpace/独立项目/project-consulation",
+    "node.js.detected.package.eslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "settings.editor.selected.configurable": "preferences.editor",
+    "vue.rearranger.settings.migration": "true"
   }
-}</component>
+}]]></component>
   <component name="RunManager">
     <configuration name="StartupApplication" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot" nameIsGenerated="true">
       <module name="consulation-management" />
@@ -104,7 +110,7 @@
       <workItem from="1783145075969" duration="34562000" />
       <workItem from="1784296732439" duration="3085000" />
       <workItem from="1784611651276" duration="657000" />
-      <workItem from="1786280114241" duration="3228000" />
+      <workItem from="1786280114241" duration="26874000" />
     </task>
     <task id="LOCAL-00001" summary="更改">
       <option name="closed" value="true" />
@@ -114,7 +120,15 @@
       <option name="project" value="LOCAL" />
       <updated>1783317908672</updated>
     </task>
-    <option name="localTasksCounter" value="2" />
+    <task id="LOCAL-00002" summary="更改1">
+      <option name="closed" value="true" />
+      <created>1786283494994</created>
+      <option name="number" value="00002" />
+      <option name="presentableId" value="LOCAL-00002" />
+      <option name="project" value="LOCAL" />
+      <updated>1786283494994</updated>
+    </task>
+    <option name="localTasksCounter" value="3" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -133,7 +147,8 @@
   </component>
   <component name="VcsManagerConfiguration">
     <MESSAGE value="更改" />
-    <option name="LAST_COMMIT_MESSAGE" value="更改" />
+    <MESSAGE value="更改1" />
+    <option name="LAST_COMMIT_MESSAGE" value="更改1" />
   </component>
   <component name="XSLT-Support.FileAssociations.UIState">
     <expand />

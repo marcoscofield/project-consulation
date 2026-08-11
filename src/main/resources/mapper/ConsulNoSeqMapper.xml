@@ -6,21 +6,21 @@
 
     <!-- 初始化：如果不存在，则插入 seq_value = 0 -->
     <insert id="initSeqIfNotExists">
-        INSERT IGNORE INTO consul_no_seq (user_code, seq_value)
-        VALUES (#{userCode}, 0)
+        INSERT IGNORE INTO consul_no_seq (seq_date, seq_value)
+        VALUES (#{seqDate}, 0)
     </insert>
 
     <!-- 原子递增 -->
     <update id="incrementSeq">
         UPDATE consul_no_seq
         SET seq_value = seq_value + 1
-        WHERE user_code = #{userCode}
+        WHERE seq_date = #{seqDate}
     </update>
 
     <!-- 获取当前值 -->
     <select id="getSeqValue" resultType="java.lang.Integer">
         SELECT seq_value
         FROM consul_no_seq
-        WHERE user_code = #{userCode}
+        WHERE seq_date = #{seqDate}
     </select>
 </mapper>

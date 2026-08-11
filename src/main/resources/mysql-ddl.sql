@@ -16,6 +16,7 @@ DROP TABLE IF EXISTS `dify_report`;
 DROP TABLE IF EXISTS `dify_chat_session`;
 DROP TABLE IF EXISTS `reliability_analysis`;
 DROP TABLE IF EXISTS `consulation_detail`;
+DROP TABLE IF EXISTS `consulation_question`;
 DROP TABLE IF EXISTS `consulation`;
 DROP TABLE IF EXISTS `consul_no_seq`;
 DROP TABLE IF EXISTS `email_verification_codes`;
@@ -84,17 +85,13 @@ CREATE TABLE `user`
 -- Runtime helper table used by UserSequenceGeneratorMapper.
 CREATE TABLE `user_sequence_generator`
 (
-    `seq_name`  VARCHAR(64) NOT NULL COMMENT '序列名称，例如 user_code',
-    `seq_value` INT         NOT NULL DEFAULT 0 COMMENT '当前序列值',
+    `seq_name`  VARCHAR(64) NOT NULL COMMENT '序列名称，用户编号按 yyMMdd 日期维护，例如 260811',
+    `seq_value` INT         NOT NULL DEFAULT 0 COMMENT '当前日期已生成的最大用户流水号',
     PRIMARY KEY (`seq_name`)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_unicode_ci
-  COMMENT = '用户编号序列表';
-
-INSERT INTO `user_sequence_generator` (`seq_name`, `seq_value`)
-VALUES ('user_code', 0)
-ON DUPLICATE KEY UPDATE `seq_value` = `seq_value`;
+  COMMENT = '用户编号日期维度序列表';
 
 -- Entity: SmsSendLimits
 -- Note: 不设置手机号唯一键，保留一分钟内多条发送记录，才能正确统计发送频率。
@@ -159,13 +156,13 @@ CREATE TABLE `email_verification_codes`
 -- Entity: ConsulNoSeq
 CREATE TABLE `consul_no_seq`
 (
-    `user_code` VARCHAR(32) NOT NULL COMMENT '用户编号',
-    `seq_value` INT         NOT NULL DEFAULT 0 COMMENT '当前用户已生成的最大咨询流水号',
-    PRIMARY KEY (`user_code`)
+    `seq_date`  CHAR(8) NOT NULL COMMENT '编号日期，格式 yyyyMMdd',
+    `seq_value` INT     NOT NULL DEFAULT 0 COMMENT '当前日期已生成的最大咨询流水号',
+    PRIMARY KEY (`seq_date`)
 ) ENGINE = InnoDB
   DEFAULT CHARSET = utf8mb4
   COLLATE = utf8mb4_unicode_ci
-  COMMENT = '咨询编号用户维度序列表';
+  COMMENT = '咨询编号日期维度序列表';
 
 -- Entity: Consulation
 CREATE TABLE `consulation`
@@ -206,6 +203,38 @@ CREATE TABLE `consulation`
   COLLATE = utf8mb4_unicode_ci
   COMMENT = '咨询主表';
 
+-- Entity: ConsulationQuestion
+CREATE TABLE `consulation_question`
+(
+    `id`            INT         NOT NULL AUTO_INCREMENT COMMENT '问题字典主键',
+    `question_code` VARCHAR(32) NOT NULL COMMENT '问题编号，例如 Q1',
+    `question_text` LONGTEXT    NOT NULL COMMENT '问题展示文案',
+    `sort_no`       INT         NOT NULL COMMENT '排序号，Q1=1',
+    `status`        VARCHAR(16) NOT NULL DEFAULT 'ACTIVE' COMMENT '状态，ACTIVE 表示启用',
+    `create_time`   DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `dr`            TINYINT     NOT NULL DEFAULT 0 COMMENT '逻辑删除标识：0 正常，1 删除',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_consulation_question_code` (`question_code`),
+    KEY `idx_consulation_question_status` (`status`, `dr`, `sort_no`)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci
+  COMMENT = '咨询问题字典表';
+
+INSERT INTO `consulation_question` (`question_code`, `question_text`, `sort_no`, `status`, `dr`)
+VALUES ('Q1', '麻烦您先提供一下项目基本情况，包括公司名称、项目名称和项目所在地，方便我们后续推进相关工作', 1, 'ACTIVE', 0),
+       ('Q2', '请问当前交流主要用于可研阶段，还是项目实施阶段？', 2, 'ACTIVE', 0),
+       ('Q3', '想了解一下，购买我司设备所需要的资金来源大约何时可以落实？', 3, 'ACTIVE', 0),
+       ('Q4', '想了解一下，项目预计在哪年哪月正式投产？', 4, 'ACTIVE', 0),
+       ('Q5', '想了解一下，项目土建预计在哪年哪月开始？土建周期大概多少个月？', 5, 'ACTIVE', 0),
+       ('Q6', '想请教一下，针对本项目涉及我司设备的采购部分，贵司预计什么时候可以完成招标或相应的采购决策流程?如果目前还没有明确时间，提供大致时间范围也可以。', 6, 'ACTIVE', 0),
+       ('Q7', '贵司是否已委托行业内设计院进行工艺设计？何时可以提供询价数据单？贵方的询价数据单是基于过滤工艺段的工艺计算还是中试实验？', 7, 'ACTIVE', 0),
+       ('Q8', '我们想了解一下贵司是否有国际贸易的经验？是否可以自行进口大型设备？是否具备开立信用证付款的能力？', 8, 'ACTIVE', 0)
+ON DUPLICATE KEY UPDATE `question_text` = VALUES(`question_text`),
+                        `sort_no` = VALUES(`sort_no`),
+                        `status` = VALUES(`status`),
+                        `dr` = VALUES(`dr`);
+
 -- Entity: ConsulationDetail
 CREATE TABLE `consulation_detail`
 (
@@ -219,21 +248,9 @@ CREATE TABLE `consulation_detail`
     `flow_status`              VARCHAR(64)  NULL COMMENT '本轮结束后的工作流状态',
     `customer_message`         LONGTEXT     NULL COMMENT '客户本轮输入内容',
     `customer_reply`           LONGTEXT     NULL COMMENT 'LLM 面向客户的回复内容',
-    `display_reply`            LONGTEXT     NULL COMMENT 'LLM 最终展示给客户的回复内容',
-    `customer_message_summary` LONGTEXT     NULL COMMENT 'report_record.customer_message_summary',
-    `answer_status`            VARCHAR(32)  NULL COMMENT 'report_record.answer_status',
-    `processing_type`          VARCHAR(64)  NULL COMMENT 'report_record.processing_type',
-    `next_action`              VARCHAR(128) NULL COMMENT 'report_record.next_action',
-    `extracted_information`    LONGTEXT     NULL COMMENT 'report_record.extracted_information 原始 JSON',
-    `milestone_snapshot`       LONGTEXT     NULL COMMENT 'report_record.milestone_snapshot 原始 JSON',
-    `report_record`            LONGTEXT     NULL COMMENT 'LLM 输出的本轮报告记录 JSON',
-    `state`                    LONGTEXT     NULL COMMENT 'LLM 输出的完整状态 JSON',
-    `reasoning_summary`        LONGTEXT     NULL COMMENT 'LLM 输出的推理摘要 JSON',
-    `decision`                 LONGTEXT     NULL COMMENT 'LLM 输出的动作决策 JSON',
-    `retry_count`              INT          NULL COMMENT 'report_record.retry_count',
-    `skipped`                  VARCHAR(16)  NULL COMMENT 'report_record.skipped',
-    `skip_reason`              VARCHAR(255) NULL COMMENT 'report_record.skip_reason',
-    `question`                 VARCHAR(32)  NULL COMMENT '兼容旧 B 端：咨询问题，Dify 场景默认取 question_code',
+    `state`                    LONGTEXT     NULL COMMENT '状态机合并后的完整状态 JSON，对应 Dify state_json',
+    `reasoning_summary`        LONGTEXT     NULL COMMENT '状态机合并后的本轮判断摘要',
+    `question`                 LONGTEXT     NULL COMMENT '兼容旧 B 端：咨询问题；Dify 场景通常为空，展示时通过 question_code 关联 consulation_question',
     `answer`                   LONGTEXT     NULL COMMENT '兼容旧 B 端：客户回答，Dify 场景默认取 customer_message',
     `advice`                   LONGTEXT     NULL COMMENT '兼容旧 B 端：判定依据，Dify 场景默认取 reasoning_summary',
     `is_pass`                  VARCHAR(16)  NULL COMMENT '兼容旧 B 端：通过、不通过',

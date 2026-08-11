@@ -7,22 +7,26 @@
     <select id="getIsPassCount" resultType="java.lang.Integer">
         select count(1)
             from consulation_detail a
-            join (select consul_no, question, max(id) as id
-            from consulation_detail b
-            WHERE b.consul_no = #{consulNo}
-            and b.dr=0
-            group by b.question) c on a.id = c.id
+            join (
+                select max(id) as id
+                from consulation_detail b
+                where b.consul_no = #{consulNo}
+                  and b.dr = 0
+                group by coalesce(nullif(b.question_code, ''), nullif(b.question, ''))
+            ) c on a.id = c.id
             where a.is_pass = #{isPass}
     </select>
 
     <select id="getIsSecondAnswerCount" resultType="java.lang.Integer">
         select count(1)
             from consulation_detail a
-            join (select consul_no, question, max(id) as id
-            from consulation_detail b
-            WHERE b.consul_no = #{consulNo}
-            and b.dr=0
-            group by b.question) c on a.id = c.id
+            join (
+                select max(id) as id
+                from consulation_detail b
+                where b.consul_no = #{consulNo}
+                  and b.dr = 0
+                group by coalesce(nullif(b.question_code, ''), nullif(b.question, ''))
+            ) c on a.id = c.id
             where a.is_second_answer = '是'
     </select>
 </mapper>

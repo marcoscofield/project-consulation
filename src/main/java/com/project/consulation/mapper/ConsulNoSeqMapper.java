@@ -16,13 +16,13 @@ import org.apache.ibatis.annotations.Param;
 public interface ConsulNoSeqMapper extends BaseMapper<ConsulNoSeq> {
 
 
-    // 初始化或插入新用户序号（如果不存在）
-    void initSeqIfNotExists(@Param("userCode") String userCode);
+    // 初始化或插入指定日期序号（如果不存在）
+    void initSeqIfNotExists(@Param("seqDate") String seqDate);
 
     // 增加序号（原子操作）
-    void incrementSeq(@Param("userCode") String userCode);
+    void incrementSeq(@Param("seqDate") String seqDate);
 
     // 获取当前序号
-    Integer getSeqValue(@Param("userCode") String userCode);
+    Integer getSeqValue(@Param("seqDate") String seqDate);
 
 }

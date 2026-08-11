@@ -1,63 +1,134 @@
--- Incremental MySQL DDL for replacing the Dify/Supabase save-lead-turn node.
--- Execute this on an existing consulation database.
+-- Create-only DDL for the Dify / report related schema.
+-- Project is not live yet, so this file can be used directly for fresh install.
 
--- Execute once. If these already exist, skip the two statements below.
-ALTER TABLE `consulation`
-    ADD COLUMN `conversation_id` VARCHAR(128) NULL COMMENT 'Dify 会话 ID，同一会话只对应一条咨询主记录'
-    AFTER `consul_no`;
+CREATE DATABASE IF NOT EXISTS `consulation`
+    DEFAULT CHARACTER SET utf8mb4
+    DEFAULT COLLATE utf8mb4_unicode_ci;
 
-CREATE UNIQUE INDEX `uk_consulation_conversation_id`
-    ON `consulation` (`conversation_id`);
+USE `consulation`;
 
--- Execute once for the Dify model-output based consultation summary fields.
-ALTER TABLE `consulation`
-    ADD COLUMN `project_stage` VARCHAR(64) NULL COMMENT '模型确认的项目阶段' AFTER `project_location`,
-    ADD COLUMN `flow_status` VARCHAR(64) NULL COMMENT 'Dify 工作流状态' AFTER `project_stage`,
-    ADD COLUMN `current_q` VARCHAR(32) NULL COMMENT 'Dify 当前问题编号' AFTER `flow_status`,
-    ADD COLUMN `turn_no` INT NULL COMMENT '当前已处理的问答轮次' AFTER `current_q`,
-    ADD COLUMN `last_customer_message` LONGTEXT NULL COMMENT '最近一轮客户输入' AFTER `turn_no`,
-    ADD COLUMN `last_customer_reply` LONGTEXT NULL COMMENT '最近一轮模型回复' AFTER `last_customer_message`,
-    ADD COLUMN `confirmed_information` LONGTEXT NULL COMMENT 'state.confirmed_information 原始 JSON' AFTER `last_customer_reply`,
-    ADD COLUMN `milestones` LONGTEXT NULL COMMENT 'state.milestones 原始 JSON' AFTER `confirmed_information`;
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
 
-CREATE INDEX `idx_consulation_flow_q`
-    ON `consulation` (`flow_status`, `current_q`);
+-- Entity: ConsulNoSeq
+CREATE TABLE IF NOT EXISTS `consul_no_seq`
+(
+    `seq_date`  CHAR(8) NOT NULL COMMENT '编号日期，格式 yyyyMMdd',
+    `seq_value` INT     NOT NULL DEFAULT 0 COMMENT '当前日期已生成的最大咨询流水号',
+    PRIMARY KEY (`seq_date`)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci
+  COMMENT = '咨询编号日期维度序列表';
 
--- Execute once for the Dify model-output based turn detail fields.
-ALTER TABLE `consulation_detail`
-    ADD COLUMN `conversation_id` VARCHAR(128) NULL COMMENT 'Dify 会话 ID' AFTER `consul_no`,
-    ADD COLUMN `user_id` VARCHAR(128) NULL COMMENT 'Dify 用户 ID' AFTER `conversation_id`,
-    ADD COLUMN `question_code` VARCHAR(32) NULL COMMENT '本轮模型处理的问题编号，例如 Q1' AFTER `user_id`,
-    ADD COLUMN `current_q` VARCHAR(32) NULL COMMENT '本轮结束后的当前问题编号' AFTER `question_code`,
-    ADD COLUMN `turn_no` INT NULL COMMENT '本轮序号' AFTER `current_q`,
-    ADD COLUMN `flow_status` VARCHAR(64) NULL COMMENT '本轮结束后的工作流状态' AFTER `turn_no`,
-    ADD COLUMN `customer_message` LONGTEXT NULL COMMENT '客户本轮输入内容' AFTER `flow_status`,
-    ADD COLUMN `customer_reply` LONGTEXT NULL COMMENT 'LLM 面向客户的回复内容' AFTER `customer_message`,
-    ADD COLUMN `display_reply` LONGTEXT NULL COMMENT 'LLM 最终展示给客户的回复内容' AFTER `customer_reply`,
-    ADD COLUMN `customer_message_summary` LONGTEXT NULL COMMENT 'report_record.customer_message_summary' AFTER `display_reply`,
-    ADD COLUMN `answer_status` VARCHAR(32) NULL COMMENT 'report_record.answer_status' AFTER `customer_message_summary`,
-    ADD COLUMN `processing_type` VARCHAR(64) NULL COMMENT 'report_record.processing_type' AFTER `answer_status`,
-    ADD COLUMN `next_action` VARCHAR(128) NULL COMMENT 'report_record.next_action' AFTER `processing_type`,
-    ADD COLUMN `extracted_information` LONGTEXT NULL COMMENT 'report_record.extracted_information 原始 JSON' AFTER `next_action`,
-    ADD COLUMN `milestone_snapshot` LONGTEXT NULL COMMENT 'report_record.milestone_snapshot 原始 JSON' AFTER `extracted_information`,
-    ADD COLUMN `report_record` LONGTEXT NULL COMMENT 'LLM 输出的本轮报告记录 JSON' AFTER `milestone_snapshot`,
-    ADD COLUMN `state` LONGTEXT NULL COMMENT 'LLM 输出的完整状态 JSON' AFTER `report_record`,
-    ADD COLUMN `reasoning_summary` LONGTEXT NULL COMMENT 'LLM 输出的推理摘要 JSON' AFTER `state`,
-    ADD COLUMN `decision` LONGTEXT NULL COMMENT 'LLM 输出的动作决策 JSON' AFTER `reasoning_summary`,
-    ADD COLUMN `retry_count` INT NULL COMMENT 'report_record.retry_count' AFTER `decision`,
-    ADD COLUMN `skipped` VARCHAR(16) NULL COMMENT 'report_record.skipped' AFTER `retry_count`,
-    ADD COLUMN `skip_reason` VARCHAR(255) NULL COMMENT 'report_record.skip_reason' AFTER `skipped`,
-    ADD COLUMN `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间' AFTER `is_second_answer`;
+-- Entity: Consulation
+CREATE TABLE IF NOT EXISTS `consulation`
+(
+    `id`                    INT          NOT NULL AUTO_INCREMENT COMMENT '咨询主键',
+    `consul_no`             VARCHAR(32)  NOT NULL COMMENT '咨询编号',
+    `conversation_id`       VARCHAR(128) NULL COMMENT 'Dify 会话 ID，同一会话只对应一条咨询主记录',
+    `company_name`          VARCHAR(128) NULL COMMENT '咨询所属公司名称',
+    `user_name`             VARCHAR(64)  NULL COMMENT '发起咨询的用户姓名',
+    `user_code`             VARCHAR(32)  NULL COMMENT '发起咨询的用户编号',
+    `user_phone`            VARCHAR(32)  NULL COMMENT '发起咨询的用户手机号',
+    `user_email`            VARCHAR(128) NULL COMMENT '发起咨询的用户邮箱',
+    `consul_type`           VARCHAR(64)  NULL COMMENT '咨询类型，对应 ConsulTypeEnum 中文值',
+    `consul_time`           DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '咨询创建时间',
+    `consul_status`         VARCHAR(32)  NOT NULL DEFAULT '进行中' COMMENT '咨询状态，对应 ConsulStatusEnum 中文值',
+    `project_name`          VARCHAR(128) NULL COMMENT '项目名称',
+    `project_location`      VARCHAR(255) NULL COMMENT '项目地点',
+    `project_stage`         VARCHAR(64)  NULL COMMENT '模型确认的项目阶段',
+    `flow_status`           VARCHAR(64)  NULL COMMENT 'Dify 工作流状态',
+    `current_q`             VARCHAR(32)  NULL COMMENT 'Dify 当前问题编号',
+    `turn_no`               INT          NULL COMMENT '当前已处理的问答轮次',
+    `last_customer_message` LONGTEXT     NULL COMMENT '最近一轮客户输入',
+    `last_customer_reply`   LONGTEXT     NULL COMMENT '最近一轮模型回复',
+    `confirmed_information` LONGTEXT     NULL COMMENT 'state.confirmed_information 原始 JSON',
+    `milestones`            LONGTEXT     NULL COMMENT 'state.milestones 原始 JSON',
+    `cost_time`             VARCHAR(64)  NULL COMMENT '咨询总耗时文本',
+    `dr`                    TINYINT      NOT NULL DEFAULT 0 COMMENT '逻辑删除标识：0 正常，1 删除',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_consulation_consul_no` (`consul_no`),
+    UNIQUE KEY `uk_consulation_conversation_id` (`conversation_id`),
+    KEY `idx_consulation_company` (`company_name`),
+    KEY `idx_consulation_user_code` (`user_code`),
+    KEY `idx_consulation_status_dr` (`consul_status`, `dr`),
+    KEY `idx_consulation_flow_q` (`flow_status`, `current_q`),
+    KEY `idx_consulation_time` (`consul_time`)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci
+  COMMENT = '咨询主表';
 
-CREATE INDEX `idx_consulation_detail_conversation`
-    ON `consulation_detail` (`conversation_id`, `id`);
+-- Entity: ConsulationDetail
+CREATE TABLE IF NOT EXISTS `consulation_detail`
+(
+    `id`               INT          NOT NULL AUTO_INCREMENT COMMENT '问答明细主键',
+    `consul_no`        VARCHAR(32)  NOT NULL COMMENT '关联咨询编号',
+    `conversation_id`  VARCHAR(128) NULL COMMENT 'Dify 会话 ID',
+    `user_id`          VARCHAR(128) NULL COMMENT 'Dify 用户 ID',
+    `question_code`    VARCHAR(32)  NULL COMMENT '本轮模型处理的问题编号，例如 Q1',
+    `current_q`        VARCHAR(32)  NULL COMMENT '本轮结束后的当前问题编号',
+    `turn_no`          INT          NULL COMMENT '本轮序号',
+    `flow_status`      VARCHAR(64)  NULL COMMENT '本轮结束后的工作流状态',
+    `customer_message` LONGTEXT     NULL COMMENT '客户本轮输入内容',
+    `customer_reply`   LONGTEXT     NULL COMMENT 'LLM 面向客户的回复内容',
+    `state`            LONGTEXT     NULL COMMENT '状态机合并后的完整状态 JSON，对应 Dify state_json',
+    `reasoning_summary` LONGTEXT    NULL COMMENT '状态机合并后的本轮判断摘要',
+    `question`         LONGTEXT     NULL COMMENT '兼容旧 B 端：咨询问题；Dify 场景通常为空，展示时通过 question_code 关联 consulation_question',
+    `answer`           LONGTEXT     NULL COMMENT '兼容旧 B 端：客户回答，Dify 场景默认取 customer_message',
+    `advice`           LONGTEXT     NULL COMMENT '兼容旧 B 端：判定依据，Dify 场景默认取 reasoning_summary',
+    `is_pass`          VARCHAR(16)  NULL COMMENT '兼容旧 B 端：通过、不通过',
+    `is_second_answer` VARCHAR(16)  NULL COMMENT '兼容旧 B 端：是否多次回复，是、否',
+    `create_time`      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `dr`               TINYINT      NOT NULL DEFAULT 0 COMMENT '逻辑删除标识：0 正常，1 删除',
+    PRIMARY KEY (`id`),
+    KEY `idx_consulation_detail_consul_no` (`consul_no`),
+    KEY `idx_consulation_detail_conversation` (`conversation_id`, `id`),
+    KEY `idx_consulation_detail_latest` (`consul_no`, `question_code`, `id`),
+    KEY `idx_consulation_detail_status_q` (`flow_status`, `current_q`),
+    KEY `idx_consulation_detail_dr` (`dr`)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci
+  COMMENT = '咨询问答明细表';
 
-CREATE INDEX `idx_consulation_detail_status_q`
-    ON `consulation_detail` (`flow_status`, `current_q`);
+-- Entity: ConsulationQuestion
+CREATE TABLE IF NOT EXISTS `consulation_question`
+(
+    `id`            INT         NOT NULL AUTO_INCREMENT COMMENT '问题字典主键',
+    `question_code` VARCHAR(32) NOT NULL COMMENT '问题编号，例如 Q1',
+    `question_text` LONGTEXT    NOT NULL COMMENT '问题展示文案',
+    `sort_no`       INT         NOT NULL COMMENT '排序号，Q1=1',
+    `status`        VARCHAR(16) NOT NULL DEFAULT 'ACTIVE' COMMENT '状态，ACTIVE 表示启用',
+    `create_time`   DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `dr`            TINYINT     NOT NULL DEFAULT 0 COMMENT '逻辑删除标识：0 正常，1 删除',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_consulation_question_code` (`question_code`),
+    KEY `idx_consulation_question_status` (`status`, `dr`, `sort_no`)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci
+  COMMENT = '咨询问题字典表';
 
+INSERT INTO `consulation_question` (`question_code`, `question_text`, `sort_no`, `status`, `dr`)
+VALUES ('Q1', '麻烦您先提供一下项目基本情况，包括公司名称、项目名称和项目所在地，方便我们后续推进相关工作', 1, 'ACTIVE', 0),
+       ('Q2', '请问当前交流主要用于可研阶段，还是项目实施阶段？', 2, 'ACTIVE', 0),
+       ('Q3', '想了解一下，购买我司设备所需要的资金来源大约何时可以落实？', 3, 'ACTIVE', 0),
+       ('Q4', '想了解一下，项目预计在哪年哪月正式投产？', 4, 'ACTIVE', 0),
+       ('Q5', '想了解一下，项目土建预计在哪年哪月开始？土建周期大概多少个月？', 5, 'ACTIVE', 0),
+       ('Q6', '想请教一下，针对本项目涉及我司设备的采购部分，贵司预计什么时候可以完成招标或相应的采购决策流程?如果目前还没有明确时间，提供大致时间范围也可以。', 6, 'ACTIVE', 0),
+       ('Q7', '贵司是否已委托行业内设计院进行工艺设计？何时可以提供询价数据单？贵方的询价数据单是基于过滤工艺段的工艺计算还是中试实验？', 7, 'ACTIVE', 0),
+       ('Q8', '我们想了解一下贵司是否有国际贸易的经验？是否可以自行进口大型设备？是否具备开立信用证付款的能力？', 8, 'ACTIVE', 0)
+ON DUPLICATE KEY UPDATE `question_text` = VALUES(`question_text`),
+                        `sort_no` = VALUES(`sort_no`),
+                        `status` = VALUES(`status`),
+                        `dr` = VALUES(`dr`);
+
+-- Entity: DifyChatSession
 CREATE TABLE IF NOT EXISTS `dify_chat_session`
 (
-    `id`              BIGINT       NOT NULL AUTO_INCREMENT COMMENT 'Dify 会话映射主键',
+    `id`             BIGINT       NOT NULL AUTO_INCREMENT COMMENT 'Dify 会话映射主键',
     `chat_session_id` VARCHAR(64)  NOT NULL COMMENT '透传给 Dify 的不透明会话 ID',
     `user_id`         INT          NULL COMMENT '业务系统用户主键',
     `user_code`       VARCHAR(32)  NULL COMMENT '业务用户编号',
@@ -78,3 +149,31 @@ CREATE TABLE IF NOT EXISTS `dify_chat_session`
   COLLATE = utf8mb4_unicode_ci
   COMMENT = 'Dify iframe 聊天会话与业务用户映射表';
 
+-- Entity: DifyReport
+CREATE TABLE IF NOT EXISTS `dify_report`
+(
+    `id`                BIGINT       NOT NULL AUTO_INCREMENT COMMENT 'Dify 报告主键',
+    `conversation_id`   VARCHAR(128) NOT NULL COMMENT 'Dify 会话 ID',
+    `user_id`           VARCHAR(128) NOT NULL COMMENT 'Dify 用户 ID',
+    `consul_no`         VARCHAR(32)  NOT NULL COMMENT '后端咨询编号',
+    `customer_message`  LONGTEXT     NULL COMMENT '客户本轮输入内容',
+    `customer_reply`    LONGTEXT     NULL COMMENT 'LLM 面向客户的回复内容',
+    `display_reply`     LONGTEXT     NULL COMMENT 'LLM 最终展示给客户的回复内容',
+    `report_record`     LONGTEXT     NULL COMMENT 'LLM 输出的本轮报告记录 JSON',
+    `state`             LONGTEXT     NULL COMMENT 'LLM 输出的完整状态 JSON',
+    `reasoning_summary` LONGTEXT     NULL COMMENT 'LLM 输出的推理摘要 JSON',
+    `decision`          LONGTEXT     NULL COMMENT 'LLM 输出的决策 JSON',
+    `flow_status`       VARCHAR(64)  NULL COMMENT '当前工作流状态',
+    `current_q`         VARCHAR(32)  NULL COMMENT '当前问题编号',
+    `create_time`       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    PRIMARY KEY (`id`),
+    KEY `idx_dify_report_conversation` (`conversation_id`, `id`),
+    KEY `idx_dify_report_consul_no` (`consul_no`),
+    KEY `idx_dify_report_user` (`user_id`),
+    KEY `idx_dify_report_status_q` (`flow_status`, `current_q`)
+) ENGINE = InnoDB
+  DEFAULT CHARSET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci
+  COMMENT = 'Dify 工作流每轮问答报告快照表';
+
+SET FOREIGN_KEY_CHECKS = 1;
