@@ -37,6 +37,9 @@ public class DifyChatSession {
     /** 用户公司快照。 */
     private String companyName;
 
+    /** 会话开场白（按界面语言），创建会话时由前端传入，落库到咨询主表。 */
+    private String openingStatement;
+
     /** 会话状态，ACTIVE 表示可用于 Dify 回调归属识别。 */
     private String status;
 

@@ -18,6 +18,7 @@ import com.project.consulation.mapper.UserSequenceGeneratorMapper;
 import com.project.consulation.service.UserService;
 import com.project.consulation.service.VerifyService;
 import com.project.consulation.untils.TimeUntil;
+import com.project.consulation.untils.MessageUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
@@ -62,7 +63,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     public Page<CompanyVo> getCompanyList(Integer pageNo, Integer pageSize) {
 
         Integer total = userMapper.getCompanyCount();
-        List<CompanyVo> companyVos = userMapper.pageList(pageNo - 1, pageSize);
+        List<CompanyVo> companyVos = userMapper.pageList((pageNo - 1) * pageSize, pageSize);
 
         Page<CompanyVo> companyVoPage = new Page<>();
         companyVoPage.setRecords(companyVos);
@@ -79,6 +80,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         if (StringUtils.isNoneEmpty(keyword)) {
             queryWrapper.like(User::getUserName, keyword).or().like(User::getEmail, keyword).or().like(User::getPosition, keyword);
         }
+        queryWrapper.orderByDesc(User::getRegisterTime);
         page = userMapper.selectPage(page, queryWrapper);
         return page;
     }
@@ -88,11 +90,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
         //查询该人员对应的手机号和openid是否已经存在
         User user = userMapper.selectOne(new LambdaQueryWrapper<User>().eq(User::getPhone, userDto.getPhone()));
         if (user != null) {
-            return Result.fail("该手机号已被注册");
+            return Result.fail(MessageUtil.get("user.phoneRegistered"));
         }
         User user1 = userMapper.selectOne(new LambdaQueryWrapper<User>().eq(User::getOpenId, userDto.getOpenId()));
         if (user1 != null) {
-            return Result.fail("该微信号已被绑定");
+            return Result.fail(MessageUtil.get("user.wechatBound"));
         }
 
         User user2 = User.builder().userName(userDto.getUserName())
@@ -138,7 +140,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
         Map<String, String> result = verifyService.getSmsVerificationCode(phone);
         if (result.isEmpty()) {
-            return Result.fail("未找到该手机号对应的验证码");
+            return Result.fail(MessageUtil.get("verify.codeNotFoundPhone"));
         }
 
         String storedCode = (String) result.get("code");
@@ -147,7 +149,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
         if (currentTime.compareTo(expiredAt) > 0) {
             verifyService.deleteSmsVerificationCode(phone);
-            return Result.fail("验证码已过期");
+            return Result.fail(MessageUtil.get("verify.codeExpired"));
         }
 
         if (code.equals(storedCode)) {
@@ -156,7 +158,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
             return generateToken(phone);
 
         } else {
-            return Result.fail("验证码错误");
+            return Result.fail(MessageUtil.get("verify.codeWrong"));
         }
     }
 
@@ -164,9 +166,9 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     public Result<Map<String, Object>> generateToken(String phone) {
         User user = userMapper.selectOne(new LambdaQueryWrapper<User>().eq(User::getPhone, phone).eq(User::getDr, 0));
         if (user == null) {
-            return Result.fail("未找到该手机号对应的用户");
+            return Result.fail(MessageUtil.get("user.phoneUserNotFound"));
         } else if (user.getStatus().equals("禁用")) {
-            return Result.fail("该用户已被禁用");
+            return Result.fail(MessageUtil.get("user.disabled"));
         }
 
         // 生成token
@@ -197,7 +199,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     public Result<Map<String, Object>> wxlogin(String openId) {
         User user = userMapper.selectOne(new LambdaQueryWrapper<User>().eq(User::getOpenId, openId).eq(User::getDr, 0));
         if (user == null) {
-            return Result.fail("未找到该微信号对应的用户");
+            return Result.fail(MessageUtil.get("user.wechatUserNotFound"));
         }
         // 生成token
         // 初始化 JwtTokenService（secret 最少 32 位，否则会报错）
@@ -255,7 +257,7 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
 
         User user = userMapper.selectOne(new LambdaQueryWrapper<User>().eq(User::getPhone, phone));
         if (user == null) {
-            return Result.fail("未找到该手机号对应的用户");
+            return Result.fail(MessageUtil.get("user.phoneUserNotFound"));
         }
         return Result.payload(user);
     }
@@ -264,11 +266,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     public Result<Integer> addUserBackend(User user) {
         User user1 = userMapper.selectOne(new LambdaQueryWrapper<User>().eq(User::getPhone, user.getPhone()));
         if (user1 != null) {
-            return Result.fail("该手机号已被注册");
+            return Result.fail(MessageUtil.get("user.phoneRegistered"));
         }
         User user2 = userMapper.selectOne(new LambdaQueryWrapper<User>().eq(User::getEmail, user.getEmail()));
         if (user2 != null) {
-            return Result.fail("该邮箱已被注册");
+            return Result.fail(MessageUtil.get("user.emailRegistered"));
         }
         user.setUserCode(generateNextUserCode());
         return Result.payload(userMapper.insert(user));
@@ -278,11 +280,11 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     public Result<Integer> updateUser(User user) {
         User user1 = userMapper.selectOne(new LambdaQueryWrapper<User>().ne(User::getId, user.getId()).eq(User::getPhone, user.getPhone()));
         if (user1 != null) {
-            return Result.fail("该手机号已被注册");
+            return Result.fail(MessageUtil.get("user.phoneRegistered"));
         }
         User user2 = userMapper.selectOne(new LambdaQueryWrapper<User>().ne(User::getId, user.getId()).eq(User::getEmail, user.getEmail()));
         if (user2 != null) {
-            return Result.fail("该邮箱已被注册");
+            return Result.fail(MessageUtil.get("user.emailRegistered"));
         }
         int result = userMapper.update(user, new LambdaQueryWrapper<User>().eq(User::getId, user.getId()));
 

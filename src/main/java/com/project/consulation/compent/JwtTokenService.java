@@ -1,5 +1,7 @@
 package com.project.consulation.compent;
 
+import com.project.consulation.untils.MessageUtil;
+
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.JWTVerifier;
 import com.auth0.jwt.algorithms.Algorithm;
@@ -59,7 +61,7 @@ public class JwtTokenService {
                     .build();
             return verifier.verify(token);
         } catch (JWTVerificationException e) {
-            throw new RuntimeException("Token 验证失败: " + e.getMessage());
+            throw new RuntimeException(MessageUtil.get("auth.tokenVerifyFailed", e.getMessage()));
         }
     }
 

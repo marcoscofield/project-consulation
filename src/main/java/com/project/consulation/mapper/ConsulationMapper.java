@@ -20,7 +20,7 @@ public interface ConsulationMapper extends BaseMapper<Consulation> {
 
     Integer getConsulCompanyCount();
 
-    List<CompanyVo> getConsulCompanyList(@Param("pageNo") Integer pageNo, @Param("pageSize") Integer pageSize);
+    List<CompanyVo> getConsulCompanyList(@Param("offset") Integer offset, @Param("pageSize") Integer pageSize);
 
     Integer getConsulCountByCompany(@Param("companyName") String companyName,@Param("keyword") String keyword);
 

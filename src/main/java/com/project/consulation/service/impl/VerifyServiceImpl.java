@@ -16,6 +16,7 @@ import com.project.consulation.mapper.SmsSendLimitsMapper;
 import com.project.consulation.mapper.SmsVerificationCodesMapper;
 import com.project.consulation.service.VerifyService;
 import com.project.consulation.untils.TimeUntil;
+import com.project.consulation.untils.MessageUtil;
 import com.vladsch.flexmark.html.HtmlRenderer;
 import com.vladsch.flexmark.parser.Parser;
 import com.vladsch.flexmark.util.ast.Node;
@@ -177,8 +178,8 @@ public class VerifyServiceImpl implements VerifyService {
     public boolean sendEmailVerification(String toEmail, String code) {
         Map<String, Object> result = new HashMap<>();
 
-        String subject = "验证码";
-        String body = "您的验证码是 " + code;
+        String subject = MessageUtil.get("verify.emailSubject");
+        String body = MessageUtil.get("verify.emailBody", code);
 
         Properties props = new Properties();
         props.put("mail.smtp.host", smtpServer);
@@ -298,11 +299,11 @@ public class VerifyServiceImpl implements VerifyService {
             Transport.send(message);
 
             log.info("邮件发送成功！主题: {}  内容: {}", dto.getSubject(), content);
-            return Result.success("邮件发送成功！");
+            return Result.success(MessageUtil.get("verify.emailSendSuccess"));
         } catch (Exception e) {
             e.printStackTrace();
         }
-        return Result.fail("邮件发送失败！");
+        return Result.fail(MessageUtil.get("verify.emailSendFailed"));
     }
 
 

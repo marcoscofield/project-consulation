@@ -7,6 +7,7 @@ package com.project.consulation.common;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.project.consulation.untils.MessageUtil;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
@@ -138,11 +139,11 @@ public class Result<T> implements Serializable {
     }
 
     public static <T> Result<T> payload(T payload) {
-        return payload(payload, EvConstant.CommonMessage.DEFAULT_SUCCESS_MESSAGE);
+        return payload(payload, MessageUtil.get("common.success"));
     }
 
     public static <List> Result<List> payload(java.util.List payload) {
-        return (Result<List>) payload(payload, EvConstant.CommonMessage.DEFAULT_SUCCESS_MESSAGE);
+        return (Result<List>) payload(payload, MessageUtil.get("common.success"));
     }
 
     public static <T> Result<T> payload(T payload, String msg) {
@@ -150,7 +151,7 @@ public class Result<T> implements Serializable {
     }
 
     public static <T> Result<T> payload(int code, T payload, String msg) {
-        return new Result<>(code, payload, payload == null ? EvConstant.CommonMessage.DEFAULT_NULL_MESSAGE : msg);
+        return new Result<>(code, payload, payload == null ? MessageUtil.get("common.null") : msg);
     }
 
     public static <T> Result<T> fail() {
@@ -190,7 +191,7 @@ public class Result<T> implements Serializable {
     }
 
     public static <T> Result<T> condition(boolean flag) {
-        return flag ? success(EvConstant.CommonMessage.DEFAULT_SUCCESS_MESSAGE) : fail(EvConstant.CommonMessage.DEFAULT_FAIL_MESSAGE);
+        return flag ? success(MessageUtil.get("common.success")) : fail(MessageUtil.get("common.fail"));
     }
 
 

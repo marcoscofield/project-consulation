@@ -5,29 +5,46 @@
 <mapper namespace="com.project.consulation.mapper.ConsulationMapper">
 
 
+    <!-- 咨询管理-公司总数：全量公司（与用户管理同一口径：user 表 dr=0 的 distinct company_name） -->
     <select id="getConsulCompanyCount" resultType="java.lang.Integer">
-        select count(distinct company_name) from consulation where dr =0
+        select count(distinct company_name)
+        from user
+        where dr = 0
     </select>
 
+    <!-- 咨询管理-公司列表：全量公司 LEFT JOIN consulation 计数，无咨询记录的公司 converNum 为 0 -->
     <select id="getConsulCompanyList" resultType="com.project.consulation.domain.vo.CompanyVo">
-        select  company_name as companyName, count(1) as converNum from consulation where dr =0 group by company_name limit #{pageNo},#{pageSize}
+        select u.company_name as companyName, count(c.id) as converNum
+        from user u
+        left join consulation c on c.user_code = u.user_code and c.dr = 0
+        where u.dr = 0
+        group by u.company_name
+        order by converNum desc, u.company_name
+        limit #{offset},#{pageSize}
     </select>
 
 
     <select id="getConsulCountByCompany" resultType="java.lang.Integer">
-        select count(1) from consulation where dr =0 and company_name = #{companyName}
+        select count(1)
+        from consulation c
+        join user u on u.user_code = c.user_code and u.dr = 0
+        where c.dr = 0 and u.company_name = #{companyName}
         <if test="keyword != null and keyword != ''">
-            and (consul_no like concat('%',#{keyword},'%') or user_name like concat('%',#{keyword},'%')  or consul_type like concat('%',#{keyword},'%'))
+            and (c.consul_no like concat('%',#{keyword},'%') or c.user_name like concat('%',#{keyword},'%')  or c.consul_type like concat('%',#{keyword},'%'))
         </if>
     </select>
 
 
     <select id="getConsulByCompany" resultType="com.project.consulation.domain.entity.Consulation">
-        select * from consulation where company_name = #{companyName}
+        select c.*
+        from consulation c
+        join user u on u.user_code = c.user_code and u.dr = 0
+        where c.dr = 0 and u.company_name = #{companyName}
         <if test="keyword != null and keyword != ''">
-            and (consul_no like concat('%',#{keyword},'%') or user_name like concat('%',#{keyword},'%')  or consul_type like concat('%',#{keyword},'%'))
+            and (c.consul_no like concat('%',#{keyword},'%') or c.user_name like concat('%',#{keyword},'%')  or c.consul_type like concat('%',#{keyword},'%'))
         </if>
-        and dr =0 limit #{pageNo},#{pageSize}
+        order by c.consul_time desc
+        limit #{pageNo},#{pageSize}
 
     </select>
 </mapper>

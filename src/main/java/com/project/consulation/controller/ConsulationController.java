@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.project.consulation.common.Result;
 import com.project.consulation.config.IgnoreAuth;
 import com.project.consulation.config.UserContext;
+import com.project.consulation.untils.MessageUtil;
 import com.project.consulation.domain.dto.ConsulationDetailSaveRequest;
 import com.project.consulation.domain.entity.Consulation;
 import com.project.consulation.domain.entity.DifyChatSession;
@@ -116,22 +117,22 @@ public class ConsulationController {
 
     @ApiOperation("创建 Dify iframe 聊天会话")
     @PostMapping("/dify/session")
-    public Result<Map<String, String>> createDifySession() {
-        return resolveDifySession(false);
+    public Result<Map<String, String>> createDifySession(@RequestBody(required = false) Consulation payload) {
+        return resolveDifySession(false, payload);
     }
 
     @ApiOperation("强制创建新的 Dify iframe 聊天会话")
     @PostMapping("/dify/session/new")
-    public Result<Map<String, String>> createNewDifySession() {
-        return resolveDifySession(true);
+    public Result<Map<String, String>> createNewDifySession(@RequestBody(required = false) Consulation payload) {
+        return resolveDifySession(true, payload);
     }
 
-    private Result<Map<String, String>> resolveDifySession(boolean forceNew) {
+    private Result<Map<String, String>> resolveDifySession(boolean forceNew, Consulation payload) {
         User user = UserContext.getUser();
         log.info("Dify 会话解析开始: forceNew={}, user={}", forceNew, user);
         if (user == null) {
             log.warn("Dify 会话解析失败，用户未登录: forceNew={}", forceNew);
-            return Result.fail(401, "请先登录");
+            return Result.fail(401, MessageUtil.get("consul.loginRequired"));
         }
 
         Consulation latest = getLatestConsulationForUser(user);
@@ -148,6 +149,13 @@ public class ConsulationController {
             log.warn("Dify 会话解析未获取到可用 session，准备兜底新建: forceNew={}, resumable={}, user={}, latest={}",
                     forceNew, resumable, user, latest);
             session = difyChatSessionService.createNewForUser(user);
+        }
+
+        // 前端按界面语言传入的开场白，存到会话映射；创建咨询主记录时落库，报告首轮 AI 提问使用
+        if (payload != null && StringUtils.isNotBlank(payload.getOpeningMessage())
+                && !payload.getOpeningMessage().equals(session.getOpeningStatement())) {
+            session.setOpeningStatement(payload.getOpeningMessage());
+            difyChatSessionService.updateById(session);
         }
 
         Map<String, String> data = new HashMap<>();

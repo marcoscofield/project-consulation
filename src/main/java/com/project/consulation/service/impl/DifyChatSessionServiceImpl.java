@@ -7,6 +7,7 @@ import com.project.consulation.domain.entity.User;
 import com.project.consulation.mapper.DifyChatSessionMapper;
 import com.project.consulation.service.DifyChatSessionService;
 import com.project.consulation.untils.TimeUntil;
+import com.project.consulation.untils.MessageUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
@@ -36,7 +37,7 @@ public class DifyChatSessionServiceImpl extends ServiceImpl<DifyChatSessionMappe
         log.info("创建或复用 Dify 会话开始: user={}", user);
         if (user == null) {
             log.warn("创建或复用 Dify 会话失败，用户为空");
-            throw new IllegalStateException("当前用户未登录，无法创建 Dify 会话");
+            throw new IllegalStateException(MessageUtil.get("dify.notLoggedIn"));
         }
 
         DifyChatSession existing = getActiveSessionForUser(user);
@@ -55,7 +56,7 @@ public class DifyChatSessionServiceImpl extends ServiceImpl<DifyChatSessionMappe
         log.info("强制新建 Dify 会话开始: user={}", user);
         if (user == null) {
             log.warn("强制新建 Dify 会话失败，用户为空");
-            throw new IllegalStateException("当前用户未登录，无法创建 Dify 会话");
+            throw new IllegalStateException(MessageUtil.get("dify.notLoggedIn"));
         }
 
         DifyChatSession session = new DifyChatSession();

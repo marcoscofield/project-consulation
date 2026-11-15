@@ -1,5 +1,6 @@
 package com.project.consulation.common;
 
+import com.project.consulation.untils.MessageUtil;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -13,31 +14,36 @@ import lombok.Getter;
 @AllArgsConstructor
 public enum ResultCode implements IResultCode {
 
-    SUCCESS(200, "操作成功"),
+    SUCCESS(200, "result.success"),
 
-    FAILURE(400, "业务异常"),
+    FAILURE(400, "result.failure"),
 
-    ERROR(500, "服务异常"),
+    ERROR(500, "result.error"),
 
-    PARAM_ERROR(1001, "参数错误"),
+    PARAM_ERROR(1001, "result.paramError"),
 
-    PARAM_NOT_NULL(1002, "参数不能为空"),
+    PARAM_NOT_NULL(1002, "result.paramNotNull"),
 
-    GET_USER_FAIL(1003, "获取当前用户失败"),
+    GET_USER_FAIL(1003, "result.getUserFail"),
 
-    NO_LOGIN_SESSION(1004, "登录会话超时，请重新登录。"),
+    NO_LOGIN_SESSION(1004, "result.noLoginSession"),
 
-    USER_IS_DEACTIVATE(1005, "当前账号异常，无法登录"),
+    USER_IS_DEACTIVATE(1005, "result.userDeactivated"),
 
-    REPEAT_SUBMIT(1006, "重复提交");
+    REPEAT_SUBMIT(1006, "result.repeatSubmit");
 
     /**
      * 状态码
      */
     final int code;
     /**
-     * 消息内容
+     * 消息内容（i18n 资源 key，实际文案按请求语言从 i18n/messages 解析）
      */
     final String msg;
+
+    @Override
+    public String getMsg() {
+        return MessageUtil.get(msg);
+    }
 }
 

@@ -1,5 +1,7 @@
 package com.project.consulation.compent;
 
+import com.project.consulation.untils.MessageUtil;
+
 import com.alibaba.fastjson.JSONObject;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
@@ -73,7 +75,7 @@ public class OverseaCozeService {
             // 验证清理后的字符串是否为有效的Base64
             if (!cleanedPrivateKey.matches("^[A-Za-z0-9+/]*={0,2}$")) {
                 log.error("私钥内容不是有效的Base64格式");
-                return "私钥格式错误";
+                return MessageUtil.get("coze.privateKeyInvalid");
             }
 
 
@@ -135,7 +137,7 @@ public class OverseaCozeService {
         try (Response response = client.newCall(request).execute()) {
             String result = response.body().string();
             log.info("获取 token 响应: " + result);
-            if (!response.isSuccessful()) throw new IOException("获取 token 失败: " + response);
+            if (!response.isSuccessful()) throw new IOException(MessageUtil.get("coze.tokenFailed", response));
             JSONObject res = JSONObject.parseObject(result);
             return res.getString("access_token");
         }

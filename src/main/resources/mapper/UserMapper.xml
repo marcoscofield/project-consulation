@@ -10,6 +10,6 @@
     </select>
 
     <select id="pageList" resultType="com.project.consulation.domain.vo.CompanyVo">
-        select distinct (company_name) as companyName from user where dr =0 limit #{pageNo},#{pageSize}
+        select distinct (company_name) as companyName from user where dr =0 order by company_name limit #{offset},#{pageSize}
     </select>
 </mapper>

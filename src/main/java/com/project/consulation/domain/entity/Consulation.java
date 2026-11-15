@@ -29,6 +29,14 @@ public class Consulation {
     /** Dify 会话 ID，用于保证同一会话只创建一条咨询主记录。 */
     private String conversationId;
 
+    /** 会话开场白（按界面语言），报告对话原文的首轮 AI 提问。 */
+    private String openingStatement;
+
+    /** 前端创建会话时透传的开场白，仅用于接口入参，落库到 openingStatement。 */
+    @TableField(exist = false)
+    @JsonAlias("opening_message")
+    private String openingMessage;
+
     /** 前端透传给 Dify 的业务会话映射 ID，仅用于接口入参，不落库。 */
     @TableField(exist = false)
     @JsonAlias("chat_session_id")
@@ -91,6 +99,9 @@ public class Consulation {
 
     /** 咨询从创建到关闭的总耗时文本，例如 0小时3分12秒。 */
     private String costTime;
+
+    /** 咨询完成后的整体总结，由总结模型基于全部问答明细生成。 */
+    private String summary;
 
 
     /** 逻辑删除标识：0 表示正常，1 表示删除。 */

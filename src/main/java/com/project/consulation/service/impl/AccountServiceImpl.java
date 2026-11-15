@@ -8,6 +8,7 @@ import com.project.consulation.compent.JwtTokenService;
 import com.project.consulation.domain.entity.Account;
 import com.project.consulation.mapper.AccountMapper;
 import com.project.consulation.service.AccountService;
+import com.project.consulation.untils.MessageUtil;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -50,6 +51,6 @@ public class AccountServiceImpl extends ServiceImpl<AccountMapper, Account> impl
             hashMap.put("expiresIn", defaultExpireMillis);
             return Result.payload(hashMap);
         }
-        return Result.fail("用户名或密码错误");
+        return Result.fail(MessageUtil.get("auth.badCredentials"));
     }
 }

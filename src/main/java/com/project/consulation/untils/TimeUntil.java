@@ -39,6 +39,6 @@ public class TimeUntil {
         long minutes = (seconds % 3600) / 60;
         long secs = seconds % 60;
 
-        return String.format("%d小时%d分%d秒", hours, minutes, secs);
+        return MessageUtil.get("time.costTime", String.valueOf(hours), String.valueOf(minutes), String.valueOf(secs));
     }
 }

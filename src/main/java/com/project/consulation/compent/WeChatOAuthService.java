@@ -1,5 +1,7 @@
 package com.project.consulation.compent;
 
+import com.project.consulation.untils.MessageUtil;
+
 import com.alibaba.fastjson.JSONObject;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.*;
@@ -35,7 +37,7 @@ public class WeChatOAuthService {
                     + "&scope=" + scope
                     + "&state=" + state + "#wechat_redirect";
         } catch (Exception e) {
-            throw new RuntimeException("生成微信授权链接失败", e);
+            throw new RuntimeException(MessageUtil.get("wechat.authUrlFailed"), e);
         }
     }
 

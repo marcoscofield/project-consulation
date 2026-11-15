@@ -1,6 +1,7 @@
 package com.project.consulation.config;
 
 import com.project.consulation.common.Result;
+import com.project.consulation.untils.MessageUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -20,7 +21,7 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Void> handleMissingParam(MissingServletRequestParameterException e) {
         log.warn("缺少请求参数: {}", e.getParameterName(), e);
-        String message = "缺少必需参数: " + e.getParameterName();
+        String message = MessageUtil.get("error.missingParam", e.getParameterName());
         return Result.fail(400, message);
     }
 
@@ -50,7 +51,7 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Result<Void> handleHttpMessageNotReadable(HttpMessageNotReadableException e) {
         log.warn("请求体 JSON 格式错误", e);
-        return Result.fail(400, "请求体 JSON 格式错误，请传入一个 JSON 对象", null, false);
+        return Result.fail(400, MessageUtil.get("error.invalidJson"), null, false);
     }
 
     /**
@@ -60,6 +61,6 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public Result<Void> handleGeneralException(Exception e) {
         log.error("服务器内部错误", e);
-        return Result.fail(500, "服务器内部错误，请联系管理员");
+        return Result.fail(500, MessageUtil.get("error.internal"));
     }
 }

@@ -22,5 +22,5 @@ public interface UserMapper extends BaseMapper<User> {
     Integer getCompanyCount();
 
     //获取公司分页列表
-    List<CompanyVo> pageList(@Param("pageNo") Integer pageNo, @Param("pageSize") Integer pageSize);
+    List<CompanyVo> pageList(@Param("offset") Integer offset, @Param("pageSize") Integer pageSize);
 }

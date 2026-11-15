@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.project.consulation.common.Result;
 import com.project.consulation.compent.JwtTokenService;
 import com.project.consulation.domain.entity.User;
+import com.project.consulation.untils.MessageUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
@@ -46,7 +47,7 @@ public class JwtAuthInterceptor implements HandlerInterceptor {
         String authHeader = request.getHeader("Authorization");
 
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            Result<?> errorResult = Result.fail(401, "缺少或非法的 Authorization 头");
+            Result<?> errorResult = Result.fail(401, MessageUtil.get("auth.missingHeader"));
             writeResult(response, errorResult);
             return false;
         }
@@ -73,7 +74,7 @@ public class JwtAuthInterceptor implements HandlerInterceptor {
             return true;
         } catch (Exception e) {
             log.error("Token 验证失败: {}", e);
-            Result<?> errorResult = Result.fail(401, "Token 失效" );
+            Result<?> errorResult = Result.fail(401, MessageUtil.get("auth.tokenInvalid"));
             writeResult(response, errorResult);
             return false;
         }

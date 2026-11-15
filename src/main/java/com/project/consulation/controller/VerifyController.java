@@ -9,6 +9,7 @@ import com.project.consulation.domain.entity.User;
 import com.project.consulation.domain.vo.VerifyCompanyVo;
 import com.project.consulation.service.UserService;
 import com.project.consulation.service.VerifyService;
+import com.project.consulation.untils.MessageUtil;
 import com.project.consulation.untils.TimeUntil;
 import io.swagger.annotations.ApiOperation;
 import lombok.extern.slf4j.Slf4j;
@@ -50,17 +51,17 @@ public class VerifyController {
         if (type == 2){
             User user = userService.getOne(new LambdaQueryWrapper<User>().eq(User::getPhone, phone).eq(User::getStatus, "正常").eq(User::getDr,0));
             if (user == null)
-                return Result.fail("该手机号没有注册，请先注册");
+                return Result.fail(MessageUtil.get("verify.phoneNotRegistered"));
         }
 
 
         if (!isValidPhoneNumber(phone)) {
-            return Result.fail("手机号格式错误");
+            return Result.fail(MessageUtil.get("verify.invalidPhone"));
         }
 
         boolean allowed = verifyService.checkSmsSendLimit(phone);
         if (!allowed) {
-            return Result.fail("发送太频繁，请稍后再试");
+            return Result.fail(MessageUtil.get("verify.tooFrequent"));
         }
 
         String code = String.valueOf(new Random().nextInt(900000) + 100000);
@@ -69,12 +70,12 @@ public class VerifyController {
         // 调用实际短信网关
         String result = aliyunSmsService.sendSms(phone, code);
         if (!result.equals("OK")) {
-            return Result.fail("验证码发送失败");
+            return Result.fail(MessageUtil.get("verify.codeSendFailed"));
         }
 
         verifyService.insertSmsVerificationCode(phone, code, currentTime, expiredAt);
         log.info("验证码 {} 已发送到手机号 {}", code, phone);
-        return Result.success("验证码发送成功");
+        return Result.success(MessageUtil.get("verify.codeSendSuccess"));
     }
 
     /**
@@ -86,11 +87,11 @@ public class VerifyController {
         try {
             //增加一个后门，就是默认所有手机号的验证码输入为88888888，则直接登录
             if (loginWithoutCode && "88888888".equals(code)) {
-                return Result.success("验证码校验成功");
+                return Result.success(MessageUtil.get("verify.codeVerifySuccess"));
             }
             Map result = verifyService.getSmsVerificationCode(phoneNumber);
             if (result == null) {
-                return Result.fail("未找到该手机号对应的验证码");
+                return Result.fail(MessageUtil.get("verify.codeNotFoundPhone"));
             }
 
             String storedCode = (String) result.get("code");
@@ -99,18 +100,18 @@ public class VerifyController {
 
             if (currentTime.compareTo(expiredAt) > 0) {
                 verifyService.deleteSmsVerificationCode(phoneNumber);
-                return Result.fail("验证码已过期");
+                return Result.fail(MessageUtil.get("verify.codeExpired"));
             }
             if (code.equals(storedCode)) {
                 verifyService.deleteSmsVerificationCode(phoneNumber);
-                return Result.success("验证码校验成功");
+                return Result.success(MessageUtil.get("verify.codeVerifySuccess"));
             } else {
-                return Result.fail("验证码错误");
+                return Result.fail(MessageUtil.get("verify.codeWrong"));
             }
         } catch (Exception e) {
             log.error("验证码校验失败{}: " + e);
         }
-        return Result.fail("验证码校验失败");
+        return Result.fail(MessageUtil.get("verify.codeVerifyFailed"));
     }
 
     public boolean validPhoneCode(String phoneNumber) {
@@ -124,11 +125,11 @@ public class VerifyController {
     @PostMapping("/send-email-verification")
     public Result<String> sendEmailVerification(@RequestParam String email) {
         if (!isValidEmail(email)) {
-            return Result.fail("邮件格式错误");
+            return Result.fail(MessageUtil.get("verify.invalidEmail"));
         }
         boolean allowed = verifyService.checkEmailSendLimit(email);
         if (!allowed) {
-            return Result.fail("发送太频繁，请稍后再试");
+            return Result.fail(MessageUtil.get("verify.tooFrequent"));
         }
         String code = String.valueOf(new Random().nextInt(900000) + 100000);
         String currentTime = TimeUntil.now();
@@ -137,9 +138,9 @@ public class VerifyController {
         verifyService.insertEmailVerificationCode(email, code, currentTime, expiredAt);
         boolean result = verifyService.sendEmailVerification(email, code);
         if (result) {
-            return Result.success("邮件发送成功");
+            return Result.success(MessageUtil.get("verify.emailSendSuccess"));
         }
-        return Result.fail("邮件发送失败");
+        return Result.fail(MessageUtil.get("verify.emailSendFailed"));
     }
 
     /**
@@ -149,7 +150,7 @@ public class VerifyController {
     public Result<String> verifyEmailCode(@RequestParam String email, @RequestParam String code) {
         Map<String, Object> result = verifyService.getEmailVerificationCode(email);
         if (result == null) {
-            return Result.fail("未找到该邮箱对应的验证码");
+            return Result.fail(MessageUtil.get("verify.codeNotFoundEmail"));
         }
         String storedCode = (String) result.get("code");
         String expiredAt = (String) result.get("expired_at");
@@ -157,13 +158,13 @@ public class VerifyController {
 
         if (currentTime.compareTo(expiredAt) > 0) {
             verifyService.deleteEmailVerificationCode(email);
-            return Result.fail("验证码已过期");
+            return Result.fail(MessageUtil.get("verify.codeExpired"));
         }
         if (code.equals(storedCode)) {
             verifyService.deleteEmailVerificationCode(email);
-            return Result.success("验证码校验成功");
+            return Result.success(MessageUtil.get("verify.codeVerifySuccess"));
         }
-        return Result.fail("验证码错误");
+        return Result.fail(MessageUtil.get("verify.codeWrong"));
     }
 
 

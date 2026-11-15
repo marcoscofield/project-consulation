@@ -106,6 +106,15 @@ public class ConsulationDetail {
     @JsonAlias("isSecondAnswer")
     private String isSecondAnswer;
 
+    /** AI 按题总结：该题回答汇总（咨询总结判定任务回写，存于该题最后一轮明细行）。 */
+    private String aiSummary;
+
+    /** AI 按题总结：结论（通过/不通过）。 */
+    private String aiPass;
+
+    /** AI 按题总结：判断依据。 */
+    private String aiReason;
+
     /** 创建时间，格式 yyyy-MM-dd HH:mm:ss。 */
     private String createTime;
 

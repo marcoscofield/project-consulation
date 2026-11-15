@@ -21,6 +21,9 @@ public class ConsulationQuestion {
     /** 问题编号，例如 Q1。 */
     private String questionCode;
 
+    /** 主题概括（报告对话原文分组标题，例如“客户与项目基本信息”）。 */
+    private String questionTitle;
+
     /** 问题展示文案。 */
     private String questionText;
 

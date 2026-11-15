@@ -24,7 +24,9 @@ import com.project.consulation.mapper.ConsulationMapper;
 import com.project.consulation.mapper.ConsulationQuestionMapper;
 import com.project.consulation.mapper.ReliabilityAnalysisMapper;
 import com.project.consulation.service.ConsulationService;
+import com.project.consulation.service.ConsultSummaryService;
 import com.project.consulation.service.DifyChatSessionService;
+import com.project.consulation.untils.MessageUtil;
 import com.project.consulation.untils.TimeUntil;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.beanutils.BeanUtils;
@@ -68,6 +70,8 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
     private ReliabilityAnalysisMapper reliabilityAnalysisMapper;
     @Resource
     private DifyChatSessionService difyChatSessionService;
+    @Resource
+    private ConsultSummaryService consultSummaryService;
 
     @Override
     public Page<CompanyVo> getConsulCompanyList(Integer pageNo, Integer pageSize) {
@@ -75,7 +79,7 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
         //查询总数
         page.setTotal(consulationMapper.getConsulCompanyCount());
         //分页信息
-        page.setRecords(consulationMapper.getConsulCompanyList(pageNo - 1, pageSize));
+        page.setRecords(consulationMapper.getConsulCompanyList((pageNo - 1) * pageSize, pageSize));
         return page;
     }
 
@@ -144,9 +148,9 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
                 Integer fail = defaultZero(consulationDetailMapper.getIsPassCount(consulNo, "不通过"));
                 //获取多次澄清的咨询数量
                 Integer multi = defaultZero(consulationDetailMapper.getIsSecondAnswerCount(consulNo));
-                consulationVo.setPass(pass + "个");
-                consulationVo.setFail(fail + "个");
-                consulationVo.setMulti(multi + "个");
+                consulationVo.setPass(MessageUtil.get("consul.count", String.valueOf(pass)));
+                consulationVo.setFail(MessageUtil.get("consul.count", String.valueOf(fail)));
+                consulationVo.setMulti(MessageUtil.get("consul.count", String.valueOf(multi)));
                 hashMap.put("basicInfo", consulationVo);
 
                 ReliabilityAnalysis reliabilityAnalysis = reliabilityAnalysisMapper.selectOne(new LambdaQueryWrapper<ReliabilityAnalysis>().eq(ReliabilityAnalysis::getConsulNo, consulNo));
@@ -194,6 +198,10 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
 
                     map.put("isPass", consulationDetail.getIsPass());
                     map.put("isSecondAnswer", consulationDetail.getIsSecondAnswer());
+                    // AI 按题总结结果（存于该题最后一轮明细行），供详情页逐题展示
+                    map.put("aiSummary", consulationDetail.getAiSummary());
+                    map.put("aiPass", consulationDetail.getAiPass());
+                    map.put("aiReason", consulationDetail.getAiReason());
                     list.add(map);
 
                 });
@@ -308,7 +316,7 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
         if (StringUtils.isBlank(consulation.getChatSessionId())) {
             if (StringUtils.isNotBlank(consulation.getConversationId()) && !hasOwnerSnapshot(consulation)) {
                 log.warn("Dify 咨询缺少 chatSessionId 且没有业务用户快照: consulation={}", consulation);
-                throw new IllegalArgumentException("chatSessionId 不能为空，Dify 咨询必须关联业务系统用户");
+                throw new IllegalArgumentException(MessageUtil.get("consul.chatSessionIdRequired"));
             }
             log.info("咨询记录无需通过 chatSessionId 补全用户信息: consulation={}", consulation);
             return;
@@ -320,7 +328,7 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
         if (chatSession == null) {
             log.warn("chatSessionId 无效或已过期: chatSessionId={}, consulation={}",
                     consulation.getChatSessionId(), consulation);
-            throw new IllegalArgumentException("chatSessionId 无效或已过期，无法关联业务系统用户");
+            throw new IllegalArgumentException(MessageUtil.get("consul.chatSessionInvalid"));
         }
         log.info("根据 chatSessionId 查询 Dify 会话成功: chatSession={}", chatSession);
         if (StringUtils.isBlank(consulation.getUserCode())) {
@@ -338,10 +346,14 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
         if (StringUtils.isBlank(consulation.getCompanyName())) {
             consulation.setCompanyName(limit(chatSession.getCompanyName(), 128));
         }
+        // 开场白：创建会话时前端按界面语言传入并存于会话映射，落库到咨询主表供报告首轮 AI 提问使用
+        if (StringUtils.isBlank(consulation.getOpeningStatement())) {
+            consulation.setOpeningStatement(chatSession.getOpeningStatement());
+        }
         if (StringUtils.isNotBlank(consulation.getConversationId()) && !hasOwnerSnapshot(consulation)) {
             log.warn("chatSessionId 对应的业务用户信息不完整: chatSession={}, consulation={}",
                     chatSession, consulation);
-            throw new IllegalArgumentException("chatSessionId 对应的业务用户信息不完整，无法创建 Dify 咨询");
+            throw new IllegalArgumentException(MessageUtil.get("consul.chatSessionUserIncomplete"));
         }
         log.info("通过 Dify 会话补全咨询用户信息完成: chatSession={}, consulation={}", chatSession, consulation);
     }
@@ -514,11 +526,11 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
 
     private void validateRequiredDetailFields(ConsulationDetail detail) {
         if (detail == null) {
-            throw new IllegalArgumentException("咨询明细不能为空");
+            throw new IllegalArgumentException(MessageUtil.get("consul.detailRequired"));
         }
         if (StringUtils.isBlank(detail.getCustomerMessage()) && StringUtils.isBlank(detail.getAnswer())) {
             log.warn("Dify 明细缺少客户本轮输入，拒绝写入残缺数据: detail={}", detail);
-            throw new IllegalArgumentException("customer_message 不能为空，请在 Dify 明细请求中传入 sys.query");
+            throw new IllegalArgumentException(MessageUtil.get("consul.customerMessageRequired"));
         }
     }
 
@@ -681,6 +693,10 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
         int updateResult = consulationMapper.updateById(existing);
         log.info("current_q=done，同步咨询主表状态完成: updateResult={}, beforeStatus={}, afterStatus={}, consulationAfter={}",
                 updateResult, beforeStatus, existing.getConsulStatus(), existing);
+        if (updateResult > 0) {
+            log.info("current_q=done，触发咨询总结判定与通知: consulNo={}", existing.getConsulNo());
+            consultSummaryService.triggerSummarizeAsync(existing.getConsulNo());
+        }
     }
 
     private boolean applyDetailProgress(Consulation consulation, ConsulationDetail detail) {
@@ -956,7 +972,7 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
             return questionText;
         }
         if (StringUtils.isNotBlank(code) && QUESTION_TEXT.containsKey(code)) {
-            return QUESTION_TEXT.get(code);
+            return MessageUtil.getOrDefault("question." + code.toLowerCase(Locale.ROOT), QUESTION_TEXT.get(code));
         }
         String question = cleanPayloadValue(detail.getQuestion());
         return StringUtils.defaultIfBlank(question, groupKey);
@@ -965,7 +981,9 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
     private String resolveQuestionText(String questionCode, String existingQuestion) {
         String normalizedCode = normalizeQuestionCode(questionCode);
         if (StringUtils.isNotBlank(normalizedCode)) {
-            String questionText = QUESTION_TEXT.get(normalizedCode);
+            String questionText = QUESTION_TEXT.containsKey(normalizedCode)
+                    ? MessageUtil.getOrDefault("question." + normalizedCode.toLowerCase(Locale.ROOT), QUESTION_TEXT.get(normalizedCode))
+                    : null;
             if (StringUtils.isBlank(questionText) && consulationQuestionMapper != null) {
                 ConsulationQuestion question = consulationQuestionMapper.selectOne(new LambdaQueryWrapper<ConsulationQuestion>()
                         .eq(ConsulationQuestion::getQuestionCode, normalizedCode)
@@ -1062,7 +1080,7 @@ public class ConsulationServiceImpl extends ServiceImpl<ConsulationMapper, Consu
         try {
             return objectMapper.writeValueAsString(node);
         } catch (JsonProcessingException e) {
-            throw new IllegalArgumentException("Dify 明细 JSON 序列化失败", e);
+            throw new IllegalArgumentException(MessageUtil.get("consul.serializeFailed"), e);
         }
     }
 

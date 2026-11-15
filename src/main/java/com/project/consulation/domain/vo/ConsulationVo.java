@@ -49,4 +49,7 @@ public class ConsulationVo {
     //未通过
     private String fail;
 
+    //咨询完成后的整体总结
+    private String summary;
+
 }
